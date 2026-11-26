@@ -97,8 +97,10 @@ edit the IR before serializing.
 
 ### CLI — `validator convert`
 
-`validator convert model.3docx -o out.3docx [--target 3.2.0] [--no-validate]
-[--force]`. Exit codes: 0 converted and valid, 1 output invalid (written only
+`validator convert model.3docx [-o out.3docx] [--target 3.2.0] [--no-validate]
+[--force]`. Without `-o` the output is a sibling of the source named
+`<stem>_v<target digits>.3docx` (e.g. `model_v320.3docx`); an existing file
+at that path is overwritten. Exit codes: 0 converted and valid, 1 output invalid (written only
 with `--force`), 2 cannot convert (unsupported version, `ConversionError`),
 3 cannot write.
 
