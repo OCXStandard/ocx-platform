@@ -177,3 +177,33 @@ class TestCutByParsing:
         raw_cut_by = NS(hole2_dcontour=[hc], inner_contour=[])
         out = _b()._build_hole2d_contours(raw_cut_by)
         assert out[0].transformation is None
+
+
+class HalfRoundBar(NS):
+    pass
+
+
+class TestLegacyDimensionNames:
+    """OCX < 3.2.0 names: HalfRoundBar Width (3.0.x), SuperElliptical Width/Height."""
+
+    def test_half_round_bar_width_is_the_diameter(self):
+        section = _b()._build_section(
+            HalfRoundBar(id="s1", width=_qty(50.0, "Umm"), height=_qty(25.0, "Umm")))
+        assert (section.diameter.value, section.diameter.unit) == (50.0, "Umm")
+
+    def test_half_round_bar_diameter_wins(self):
+        section = _b()._build_section(
+            HalfRoundBar(id="s1", diameter=_qty(60.0, "Umm"), width=_qty(50.0, "Umm")))
+        assert section.diameter.value == 60.0
+
+    def test_super_elliptical_width_height_are_the_diameters(self):
+        hole = _b()._parametric_hole(_hole2d("h1", super_elliptical=NS(
+            width=_qty(0.8), height=_qty(0.4), exponent=2.5)))
+        assert (hole.major_diameter.value, hole.minor_diameter.value) == (0.8, 0.4)
+        assert hole.width is None and hole.height is None
+
+    def test_rectangular_hole_keeps_width_and_height(self):
+        hole = _b()._parametric_hole(_hole2d("h1", rectangular_hole=NS(
+            width=_qty(0.8), height=_qty(0.4))))
+        assert (hole.width.value, hole.height.value) == (0.8, 0.4)
+        assert hole.major_diameter is None

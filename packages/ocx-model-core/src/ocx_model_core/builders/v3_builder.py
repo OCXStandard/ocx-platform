@@ -911,15 +911,23 @@ class OcxV3Builder(IOcxBuilder):
             p = getattr(h, attr, None)
             if p is None:
                 continue
+            height = self._qty(getattr(p, "height", None))
+            width = self._qty(getattr(p, "width", None))
+            major = self._qty(getattr(p, "major_diameter", None))
+            minor = self._qty(getattr(p, "minor_diameter", None))
+            if attr == "super_elliptical":
+                # OCX < 3.2.0 names the SuperElliptical diameters Width/Height.
+                major, minor = major or width, minor or height
+                width = height = None
             return IrParametricHole(
                 variant=attr,
-                height=self._qty(getattr(p, "height", None)),
-                width=self._qty(getattr(p, "width", None)),
+                height=height,
+                width=width,
                 radius=self._qty(getattr(p, "radius", None)),
                 fillet_radius=self._qty(getattr(p, "fillet_radius", None)),
                 diameter=self._qty(getattr(p, "diameter", None)),
-                major_diameter=self._qty(getattr(p, "major_diameter", None)),
-                minor_diameter=self._qty(getattr(p, "minor_diameter", None)),
+                major_diameter=major,
+                minor_diameter=minor,
                 displacement=self._qty(getattr(p, "displacement", None)),
                 exponent=_exponent(getattr(p, "exponent", None)))
         return None
@@ -1232,7 +1240,9 @@ class OcxV3Builder(IOcxBuilder):
         if stype == "HalfRoundBar":
             return IrHalfRoundSection(
                 id=sid, name=name, guidref=guid, section_type=stype, catalogue_reference=catalogue_reference,
-                diameter=self._qty(getattr(data, "diameter", None)),
+                # OCX 3.0.x names the HalfRoundBar diameter Width.
+                diameter=self._qty(
+                    getattr(data, "diameter", None) or getattr(data, "width", None)),
             )
         if stype == "HexagonBar":
             return IrHexagonSection(
