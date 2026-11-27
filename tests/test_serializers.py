@@ -100,6 +100,46 @@ def test_deleted_stiffener_is_removed(model):
     assert ("stiffeners", sid) not in _index(skeleton)
 
 
+def test_cleared_material_ref_keeps_plate_material(model):
+    ir, baseline, skeleton = model
+    pid = next(iter(ir.plates))
+    ir.plates[pid].material_ref = None
+    OcxV32Serializer().serialize(ir, baseline, skeleton)
+    pm = _index(skeleton)[("plates", pid)].binding.plate_material
+    assert pm is not None
+    assert pm.local_ref is None
+    assert pm.thickness is not None
+
+
+def _panel_with_children(ir, skeleton):
+    index = _index(skeleton)
+    for pid in ir.panels:
+        children = [k for k in _index(index[("panels", pid)].binding) if k != ("panels", pid)]
+        if children:
+            return pid, children
+    pytest.skip("model has no panel with children")
+
+
+def test_removing_panel_with_live_children_is_refused(model):
+    ir, baseline, skeleton = model
+    pid, _ = _panel_with_children(ir, skeleton)
+    del ir.panels[pid]
+    before = _xml(skeleton)
+    with pytest.raises(ConversionError, match="still contains"):
+        OcxV32Serializer().serialize(ir, baseline, skeleton)
+    assert _xml(skeleton) == before
+
+
+def test_removing_panel_with_its_children(model):
+    ir, baseline, skeleton = model
+    pid, children = _panel_with_children(ir, skeleton)
+    del ir.panels[pid]
+    for kind, cid in children:
+        getattr(ir, kind).pop(cid, None)
+    assert OcxV32Serializer().serialize(ir, baseline, skeleton).removed >= 1
+    assert ("panels", pid) not in _index(skeleton)
+
+
 @pytest.mark.parametrize(("section_type", "attr"), [
     ("FlatBar", "flat_bar"), ("LBarOF", "lbar_of"), ("UBar", "ubar"), ("Unknown", None)])
 def test_section_choice_attr(section_type, attr):

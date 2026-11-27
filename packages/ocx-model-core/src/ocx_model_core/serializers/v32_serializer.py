@@ -65,20 +65,32 @@ class OcxV32Serializer(IOcxSerializer):
         skeleton.schema_version = self.target_version()
         index = _index(skeleton)
         duplicates = set(ir.duplicate_ids)
-        overlaid = added = removed = 0
+        currents = {c: _keyed(getattr(ir, c)) for c in OWNED_COLLECTIONS}
+        removals: list[_Slot] = []
         for coll in OWNED_COLLECTIONS:
-            current = _keyed(getattr(ir, coll))
             base = _keyed(baseline.get(coll, {}))
-            for oid in sorted(base.keys() - current.keys()):
+            for oid in sorted(base.keys() - currents[coll].keys()):
                 slot = index.get((coll, oid))
                 if slot is None or oid in duplicates:
                     continue
-                held = getattr(slot.holder, slot.field)
-                if isinstance(held, list):
-                    held.remove(slot.item)
-                else:
-                    setattr(slot.holder, slot.field, None)
-                removed += 1
+                # removing an element detaches its whole subtree
+                for kind, child_id in _index(slot.binding):
+                    if (kind, child_id) != (coll, oid) and child_id in currents[kind]:
+                        raise ConversionError(
+                            f"cannot remove {coll} {oid!r}: it still contains "
+                            f"{kind} {child_id!r}")
+                removals.append(slot)
+        for slot in removals:
+            held = getattr(slot.holder, slot.field)
+            if isinstance(held, list):
+                held.remove(slot.item)
+            else:
+                setattr(slot.holder, slot.field, None)
+        overlaid = added = 0
+        removed = len(removals)
+        for coll in OWNED_COLLECTIONS:
+            current = currents[coll]
+            base = _keyed(baseline.get(coll, {}))
             for oid, obj in current.items():
                 if oid in duplicates:
                     continue

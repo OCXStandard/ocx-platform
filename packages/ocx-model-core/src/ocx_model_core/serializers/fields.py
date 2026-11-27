@@ -63,11 +63,19 @@ def set_field(obj: Any, name: str, value: Any) -> None:
 
 
 def set_ref(obj: Any, name: str, ref: Ref | None) -> None:
-    """Point ``obj.name`` (a *Ref binding) at *ref*, keeping its other fields."""
-    if ref is None:
-        setattr(obj, name, None)
-        return
+    """Point ``obj.name`` (a *Ref binding) at *ref*, keeping its other fields.
+
+    The ref element is often also a container (e.g. ``PlateMaterial`` holds the
+    thickness), so a ``None`` ref only clears ``local_ref``/``guidref`` of an
+    existing element and never deletes it; XSD validation at write time reports
+    the then-missing required ref.
+    """
     current = getattr(obj, name)
+    if ref is None:
+        if current is not None:
+            current.local_ref = None
+            current.guidref = None
+        return
     if current is None:
         current = new_binding(_target(type_hints(type(obj))[name]))
         setattr(obj, name, current)
