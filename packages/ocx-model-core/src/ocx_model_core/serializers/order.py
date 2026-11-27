@@ -71,9 +71,11 @@ def target_xsds(version: str) -> tuple[Path, ...]:
 
 
 def _own_key(el) -> str | None:
-    for attr in el.attrib:
-        if _local(attr) in ("id", "localRef", "GUIDRef"):
-            return el.attrib[attr]
+    # Fixed priority, independent of document attribute order (exporters differ).
+    found = {_local(attr): value for attr, value in el.attrib.items()}
+    for name in ("id", "localRef", "GUIDRef"):
+        if name in found:
+            return found[name]
     return None
 
 
@@ -121,7 +123,10 @@ def restore_choice_order(source_xml: bytes, output_xml: bytes, xsd_paths: tuple[
     out_keys = _keys(out_root)
 
     for parent in list(out_root.iter(etree.Element)):
-        children = [c for c in parent if isinstance(c.tag, str)]
+        nodes = list(parent)
+        slot = {c: n for n, c in enumerate(nodes)}
+        children = [c for c in nodes if isinstance(c.tag, str)]
+        changed = False
         i = 0
         while i < len(children):
             name = _local(children[i].tag)
@@ -139,12 +144,13 @@ def restore_choice_order(source_xml: bytes, output_xml: bytes, xsd_paths: tuple[
                     range(len(run)),
                     key=lambda k: (0, src_index[out_keys[run[k]]], k)
                     if out_keys[run[k]] in src_index else (1, k, k))
-                anchor = run[0].getprevious()
-                for c in run:
-                    parent.remove(c)
-                insert_at = 0 if anchor is None else parent.index(anchor) + 1
-                for n, k in enumerate(order):
-                    run[k].tail = tails[n]
-                    parent.insert(insert_at + n, run[k])
+                if order != list(range(len(run))):
+                    # Permute within the run's slots; tails stay with the slots.
+                    for n, k in enumerate(order):
+                        nodes[slot[run[n]]] = run[k]
+                        run[k].tail = tails[n]
+                    changed = True
             i = j
+        if changed:
+            parent[:] = nodes
     return etree.tostring(out_root, xml_declaration=True, encoding="utf-8")

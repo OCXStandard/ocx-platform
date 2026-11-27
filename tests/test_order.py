@@ -44,3 +44,29 @@ def test_renamed_elements_are_matched_through_renames():
 
 def test_unmatched_elements_keep_their_order_at_the_end():
     assert _order(_restore(SRC_OCC, OUT_OCC), "Occurrence") == ["p1", "s1", "s2", "p_new"]
+
+
+def test_own_key_prefers_id_over_guidref_regardless_of_attribute_order():
+    def wrap(s: str) -> str:
+        return f'<ocx:Root {NS}><ocx:MaterialCatalogue id="mc">{s}</ocx:MaterialCatalogue></ocx:Root>'
+    src = wrap('<ocx:Steel ocx:GUIDRef="g1" id="s1"/><ocx:Aluminium ocx:GUIDRef="g2" id="a1"/>'
+               '<ocx:Steel ocx:GUIDRef="g3" id="s2"/>')
+    out = wrap('<ocx:Steel id="s1" ocx:GUIDRef="g1"/><ocx:Steel id="s2" ocx:GUIDRef="g3"/>'
+               '<ocx:Aluminium id="a1" ocx:GUIDRef="g2"/>')
+    assert _order(_restore(src, out), "MaterialCatalogue") == ["s1", "a1", "s2"]
+
+
+def test_large_interleaved_run_is_reordered_in_linear_time():
+    import time
+    n = 20000
+    src_kids = "".join(f'<ocx:{"PlateRef" if i % 2 else "BracketRef"} localRef="r{i}"/>'
+                       for i in range(n))
+    out_kids = ("".join(f'<ocx:BracketRef localRef="r{i}"/>' for i in range(0, n, 2))
+                + "".join(f'<ocx:PlateRef localRef="r{i}"/>' for i in range(1, n, 2)))
+    src = f'<ocx:Root {NS}><ocx:Occurrence id="o">{src_kids}</ocx:Occurrence></ocx:Root>'
+    out = f'<ocx:Root {NS}><ocx:Occurrence id="o">{out_kids}</ocx:Occurrence></ocx:Root>'
+    t0 = time.perf_counter()
+    result = _restore(src, out)
+    elapsed = time.perf_counter() - t0
+    assert _order(result, "Occurrence") == [f"r{i}" for i in range(n)]
+    assert elapsed < 2.0
