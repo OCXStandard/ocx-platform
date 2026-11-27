@@ -13,13 +13,25 @@ everything the target schema can represent.
 Success criteria (all must hold for every full-model fixture):
 
 1. The output validates against the bundled target XSD.
-2. `build(convert(src)) == build(src)`, modulo the closed list of
-   upgrade-normalised fields: `IrVessel.schema_version`, and
-   `IrMaterial.material_type` (`None` → `"steel"` for legacy `Material`).
+2. `normalise(build(convert(src))) == normalise(build(src))`. `normalise`
+   is a test helper that applies exactly this closed list:
+   - `IrVessel.schema_version` cleared;
+   - `IrMaterial.material_type` cleared (`None` → `"steel"` for legacy
+     `Material`);
+   - enum values replaced by their value, QName values by their local name
+     (enums of different binding modules never compare equal);
+   - `float('nan') == float('nan')`;
+   - fields reported in `ConversionResult.synthesized` reset to `None` on
+     the output side;
+   - `IrLimitedByRef.guidref` cleared where `ref_type ==
+     "EdgeReinforcementRef"` (3.2.0 has no such attribute);
+   - fields reported in `ConversionResult.dropped` reset to `None` on the
+     source side.
    Any other difference is a failure.
-3. `ocx-integrity diff` between manifests of source and output (same key)
-   reports no changes (aspect hashes do not include either normalised
-   field; differing `source` metadata is ignored).
+3. `ocx-integrity diff` between manifests built (same key) from the two
+   **normalised** IRs of criterion 2 reports no changes. Integrity hashes
+   cover `material_type` and the synthesized placeholders, so raw manifests
+   legitimately differ.
 4. 3.2.0 → IR → 3.2.0 is XML-equivalent after canonicalisation: blank text
    and comments removed, attribute order ignored, numeric attribute values
    (including space-separated lists) compared as floats, attributes absent on
@@ -37,9 +49,14 @@ Success criteria (all must hold for every full-model fixture):
 | Placement | `ocx-model-core` (`upgrade/`, `serializers/`, `convert.py`); CLI `validator convert` in `ocx-model-validator` |
 | IR edits | Edits, additions and deletions of id-bearing IR objects are serialized |
 | Legacy `Material` | → `Steel` (its fields are steel-type: grade, yield/ultimate stress) |
-| 3.0 `HalfRoundBar` Height/Width | `Diameter = Width`; `Height` dropped silently when it equals `Width/2`, otherwise dropped and reported |
+| 3.0.x `HalfRoundBar` Height/Width | `Diameter = Width`; `Height` dropped silently when it equals `Width/2`, otherwise dropped and reported |
+| 3.0.x/3.1 `RoundBar.Height` | → `Diameter` |
 | 3.0/3.1 `SuperElliptical` Height/Width | `MajorDiameter = Width`, `MinorDiameter = Height` |
-| 3.1 `PlateCutBy/OuterContour` | → `PlateCutBy/InnerContour` |
+| 3.1 `PlateCutBy/OuterContour` | → `PlateCutBy/InnerContour` (rename restricted to that parent) |
+| `EdgeReinforcementRef` `GUIDRef` | Dropped and reported (3.2.0 has no such attribute) |
+| New XSD-required 3.2.0 content (`BoundedRef` `ContourBounds`/`Offset`/`OffsetDirection`, `Surface` `PointOnSurface`/`Normal`, `RefPlane@displayGrid`, `BulbFlat` `FlangeWidth`/`BulbAngle`/`BulbOuterRadius`, …) | Filled with neutral placeholders (zeros, `false`, unit `Um`), as native exporters do; each one reported as a `SynthesizedField` |
+| `GradeValue` (16 → 6 members) | `A`,`B`,`D` kept; `A32/36/40`→`AH`, `D32/36/40`→`DH`, `E32/36/40`→`EH`; `C` and `F*` dropped and reported |
+| 3.0.x `CompartmentPurposeValue` | `Cargo`→`cargo_compartment`, `Ballast`→`ballast_tank`, `Machinery`→`machinery_compartment`, `Void`→`void`, `Passageway`→`passageway`, `Access`→`access_trunk` (exact); `Freshwater`/`Fuel`/`Lube`→`tank`, `Other`/`Miscellaneous`→`user_defined` (approximated and reported) |
 | Choice-group order | Restored by a post-serialization lxml pass (see below); upstream binding regeneration rejected |
 | Fixtures | User provides small 3.0.x and native 3.2.0 models; trimmed copies committed under `tests/data/convert/` |
 
@@ -76,18 +93,48 @@ enriched incrementally — each IR addition shrinks the residual.
     `UnboundedGeometry.grid_ref/surface_ref → unbounded_grid_ref/unbounded_surface_ref`,
     `Occurrence.stiffener_ref/seam_ref/edge_reinforcement_ref → str_*`,
     `Occurrence.hole_ref → hole_contour_ref` (3.0.x),
-    `RoundBar.height → diameter`, `HalfRoundBar.width → diameter` (3.0.0),
+    `RoundBar.height → diameter` (3.0.x, 3.1.0),
+    `HalfRoundBar.width → diameter` (3.0.x),
     `SuperElliptical.width/height → major_diameter/minor_diameter`,
     `PlateCutBy.outer_contour → inner_contour` (3.1.0);
+  - **class renames** for values without a target type hint (root
+    elements): `Material → Steel`, `PhysicalProperties → MassProperties`,
+    `DryWeight → MouldedDryWeight`, `CenterOfGravity →
+    MouldedCenterOfGravity`;
+  - **enum value maps** `(enum class, value) → (value | None, exact)`:
+    `GradeValue` and `CompartmentPurposeValue` (see Decisions); `None` or
+    inexact mappings are reported as drops;
   - **drops** `(class, field) → reason`, consulted only when the target has
-    no such field: 3.0.0 ref `name` attributes, 3.0.x ref `guidref`
-    attributes the 3.2.0 refs no longer carry, `WebStiffenerRef`
-    `position`/`contour_bounds`, 3.0.0 `HalfRoundBar.height`.
+    no such field: 3.0.0 ref `name` attributes, ref `guidref` attributes
+    the 3.2.0 refs no longer carry (`EdgeReinforcementRef`),
+    `WebStiffenerRef` `position`/`contour_bounds`, 3.0.x
+    `HalfRoundBar.height` (silent when `== width / 2`);
+  - **required fill** `(class, field)` along the target MRO: fields the
+    3.2.0 XSD requires but xsdata declares optional (`BoundedRefT`
+    `contour_bounds`/`offset`/`offset_direction`, `SurfaceT`
+    `point_on_surface`/`normal`). Together with fields xsdata marks
+    required (`metadata["required"]` or no default), a missing value is
+    synthesized recursively (dataclass → its required fields, `bool` →
+    `False`, number → `0`, token list → `[0.0, 0.0, 0.0]`, `unit` →
+    `"Um"`) and recorded as a `SynthesizedField(path, cls, field)`.
 - A non-empty source field that is neither copied, renamed nor dropped
-  raises `ConversionError` — never silent loss. Every drop is logged and
-  recorded as a `DroppedField(path, field, value, reason)`.
-- `element_renames`: source → target XML element names (from the field
-  renames' metadata), used by the order-restoration pass.
+  raises `ConversionError` — never silent loss. A value equal to the
+  source field default whose target lacks the field is skipped silently
+  (xsdata cannot distinguish an absent attribute from its default). Every
+  drop is logged and recorded as a `DroppedField(path, field, value, reason)`.
+- `element_renames`: `(parent XML name | None, source XML name) → target
+  XML name` (from the field renames' metadata), used by the
+  order-restoration pass; parent-restricted because `OuterContour` is only
+  renamed under `PlateCutBy`.
+- Prototype result: with these rules every 3.0.0 and 3.1.0 stub upgrades
+  and both TR02 3.1.0 models upgrade to schema-valid 3.2.0.
+
+### Builder legacy fallbacks (`OcxV3Builder`)
+
+Needed so criterion 2 holds for 3.0.x/3.1 sources:
+`_build_section` `HalfRoundBar`: `diameter = diameter or width`;
+`_parametric_hole` `super_elliptical`: `major = major_diameter or width`,
+`minor = minor_diameter or height`.
 
 ### `ocx_model_core/serializers/` — IR → target binding
 
@@ -154,7 +201,7 @@ serializes, restores order, writes a temp file next to `dst`, validates it,
 and moves it into place (valid, `validate=False`, or `force=True`) or
 deletes it. `dst` must differ from `src`. `ConversionResult`: source/target
 versions, output path (or `None`), `valid`, `error_count`, overlaid /
-added / removed counts and `dropped`.
+added / removed counts, `dropped` and `synthesized`.
 
 ### CLI — `validator convert`
 
@@ -195,8 +242,9 @@ version, `ConversionError`), 3 cannot write.
 ## Testing
 
 - **Upgrader:** per-entity stubs (`tests/data/ocx_*_stubs`) for every rename
-  and drop rule; `ConversionError` on an unmappable field; every stub of
-  every source version upgrades without error.
+  and drop rule; enum value maps; placeholder synthesis; `ConversionError`
+  on an unmappable field; every stub of every source version upgrades
+  without error.
 - **Order pass:** synthetic XML with an interleaved composite curve and a
   renamed element.
 - **Setters/mappers:** unchanged IR leaves the skeleton untouched; edits
