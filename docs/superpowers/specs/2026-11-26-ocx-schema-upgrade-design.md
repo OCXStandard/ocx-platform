@@ -32,7 +32,7 @@ Success criteria (all must hold for every full-model fixture):
      `contour_mid_point`;
    - source-side `compartment_purpose` and `IrMaterial.grade` values
      translated through the `RuleSet` enum maps (exact renames such as
-     `Cargo`→`cargo_compartment` or `A36`→`AH` are not reported).
+     `Cargo`→`cargo_compartment` are not reported).
    Any other difference is a failure. Prototype: criteria 2 and 3 hold on
    all five fixtures (both TR02 3.1.0 models, both native 3.2.0 models and
    the 3.0.0 model).
@@ -64,7 +64,7 @@ Success criteria (all must hold for every full-model fixture):
 | `EdgeReinforcementRef` `GUIDRef` | Dropped and reported (3.2.0 has no such attribute) |
 | `GUIDRef` values that are not GUIDs (3.2.0 enforces the `guid` pattern; e.g. a 3.0.0 exporter writes section names into `SectionRef/@GUIDRef`) | Dropped and reported |
 | New XSD-required 3.2.0 content (`BoundedRef` `ContourBounds`/`Offset`/`OffsetDirection`, `Surface` `PointOnSurface`/`Normal`, `RefPlane@displayGrid`, `BulbFlat` `FlangeWidth`/`BulbAngle`/`BulbOuterRadius`, …) | Filled with neutral placeholders (zeros, `false`, unit `Um`), as native exporters do; each one reported as a `SynthesizedField` |
-| `GradeValue` (16 → 6 members) | `A`,`B`,`D` kept; `A32/36/40`→`AH`, `D32/36/40`→`DH`, `E32/36/40`→`EH`; `C` and `F*` dropped and reported |
+| `GradeValue` (16 → 6 members) | `A`,`B`,`D` kept; `A32/36/40`→`AH`, `D32/36/40`→`DH`, `E32/36/40`→`EH`, `F32/36/40`→`EH`, `C`→`B` — all approximated and reported (the strength/toughness level is lost); an enum value with no target on a required field raises `ConversionError` |
 | 3.0.x `CompartmentPurposeValue` | `Cargo`→`cargo_compartment`, `Ballast`→`ballast_tank`, `Machinery`→`machinery_compartment`, `Void`→`void`, `Passageway`→`passageway`, `Access`→`access_trunk` (exact); `Freshwater`/`Fuel`/`Lube`→`tank`, `Other`/`Miscellaneous`→`user_defined` (approximated and reported) |
 | Choice-group order | Restored by a post-serialization lxml pass (see below); upstream binding regeneration rejected |
 | Fixtures | 3.1.0: `tests/data/integrity/TR02_TC0{1,4}_ai3dx.3docx`; native 3.2.0: `tr04_tc13_ai3dx.3docx` and `tr05_tc04a_mbrh.3docx` (consortium test-round models, 42/69 KB) copied to `tests/data/convert/`; 3.0.0: the committed full model `tests/data/ocx_300_stubs/ocxxml.3docx` (26 MB, source itself XSD-invalid, so criterion 1 is the output only) under the `integration` marker |
@@ -112,7 +112,9 @@ enriched incrementally — each IR addition shrinks the residual.
     MouldedCenterOfGravity`;
   - **enum value maps** `(enum class, value) → (value | None, exact)`:
     `GradeValue` and `CompartmentPurposeValue` (see Decisions); `None` or
-    inexact mappings are reported as drops;
+    inexact mappings are reported as drops; a value that converts to `None`
+    is never written — the required-field pass fills it or raises
+    `ConversionError`;
   - **drops** `(class, field) → reason`, consulted only when the target has
     no such field: 3.0.0 ref `name` attributes, ref `guidref` attributes
     the 3.2.0 refs no longer carry (`EdgeReinforcementRef`),

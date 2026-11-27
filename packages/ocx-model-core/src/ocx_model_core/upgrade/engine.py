@@ -280,12 +280,18 @@ class Upgrader:
                 continue
             if name in target_fields:
                 nv = self._value(val, th[name], f"{path}/{f.name}", here)
+                if isinstance(nv, list):
+                    nv = [x for x in nv if x is not None]
+                # A value lost in conversion (already reported) must not be
+                # written as None: leave it to the required-field pass.
+                if nv is None or nv == []:
+                    continue
                 if _is_list(th[name]) and not isinstance(nv, list):
                     nv = [nv]
                 elif not _is_list(th[name]) and isinstance(nv, list):
                     if len(nv) > 1:
                         raise ConversionError(f"{path}/{f.name}: {len(nv)} values for a scalar")
-                    nv = nv[0] if nv else None
+                    nv = nv[0]
                 kw[name] = nv
                 continue
             drop = self._drop(type(obj), f.name)

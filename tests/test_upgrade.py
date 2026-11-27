@@ -12,7 +12,7 @@ from ocx_model_core.model.ir import Quantity
 from ocx_model_core.parsers.dynamic_loader import DeclarationOfOcxImport
 from ocx_model_core.parsers.parser import OcxParser
 from ocx_model_core.upgrade.engine import Upgrader, binding_module, hint_members
-from ocx_model_core.upgrade.rules import ruleset
+from ocx_model_core.upgrade.rules import ENUM_MAPS, ruleset
 
 DATA = Path(__file__).parent / "data"
 GUID = "a3d938c1-ec8d-4de6-9309-8bba79589d96"
@@ -85,13 +85,20 @@ def test_half_round_bar_inconsistent_height_is_reported():
 
 
 @pytest.mark.parametrize(("grade", "expected", "reported"), [
-    ("A", "A", False), ("A36", "AH", False), ("E40", "EH", False), ("F32", None, True)])
+    ("A", "A", False), ("A36", "AH", True), ("D40", "DH", True), ("E32", "EH", True),
+    ("F36", "EH", True), ("C", "B", True)])
 def test_grade_map(grade, expected, reported):
     up = Upgrader("3.1.0")
     out = up.upgrade(make("3.1.0", "Material", id="m1", grade=grade))
     assert type(out).__name__ == "Steel"
-    assert (out.grade.value if out.grade else None) == expected
+    assert out.grade.value == expected
     assert [d.field for d in up.dropped] == (["grade"] if reported else [])
+
+
+def test_unmapped_enum_on_required_field_raises(monkeypatch):
+    monkeypatch.setitem(ENUM_MAPS["GradeValue"], "A", (None, False))
+    with pytest.raises(ConversionError):
+        Upgrader("3.1.0").upgrade(make("3.1.0", "Material", id="m1", grade="A"))
 
 
 @pytest.mark.parametrize(("purpose", "expected", "reported"), [

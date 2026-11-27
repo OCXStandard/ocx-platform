@@ -106,11 +106,12 @@ ENUM_MAPS: dict[str, dict[str, tuple[str | None, bool]]] = {
     },
     "GradeValue": {
         "A": ("A", True), "B": ("B", True), "D": ("D", True),
-        "A32": ("AH", True), "A36": ("AH", True), "A40": ("AH", True),
-        "D32": ("DH", True), "D36": ("DH", True), "D40": ("DH", True),
-        "E32": ("EH", True), "E36": ("EH", True), "E40": ("EH", True),
-        "C": (None, False),
-        "F32": (None, False), "F36": (None, False), "F40": (None, False),
+        # 3.2.0 has no strength/toughness levels: approximated and reported.
+        "A32": ("AH", False), "A36": ("AH", False), "A40": ("AH", False),
+        "D32": ("DH", False), "D36": ("DH", False), "D40": ("DH", False),
+        "E32": ("EH", False), "E36": ("EH", False), "E40": ("EH", False),
+        "F32": ("EH", False), "F36": ("EH", False), "F40": ("EH", False),
+        "C": ("B", False),
     },
 }
 
