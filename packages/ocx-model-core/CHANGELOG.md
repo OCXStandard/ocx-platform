@@ -14,6 +14,10 @@
   are kept; A32/36/40 → AH, D32/36/40 → DH, E/F32/36/40 → EH and C → B are
   approximations and are reported as dropped (the strength/toughness level
   is lost).
+- `GUIDRef`s in legacy formats (braces, no hyphens; ≤ 3.1.0 allows any
+  spacing characters) are reformatted to the 3.2.0 8-4-4-4-12 pattern with
+  the hex digits unchanged; only values that are not 32 hex digits are
+  dropped and reported.
 - IR edits: clearing a part's material/section ref clears only the ref
   attributes (the `PlateMaterial`/`SectionRef` element and its
   thickness/scantlings are kept); deleting an element (e.g. a panel) whose

@@ -12,6 +12,20 @@ TARGET_VERSION = "3.2.0"
 
 GUID_RE = re.compile(
     r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+_GUID_SEPARATORS = re.compile(r"[\s{}()\-]")
+
+
+def canonical_guid(value: str) -> str | None:
+    """*value* as an 8-4-4-4-12 GUID, or ``None`` when it is not a GUID.
+
+    Up to 3.1.0 a GUIDRef is 32 hex digits with arbitrary spacing
+    characters (e.g. ``{BA3A77C2-...}``); 3.2.0 only accepts the bare
+    8-4-4-4-12 form. The hex digits (and their case) are kept unchanged.
+    """
+    digits = _GUID_SEPARATORS.sub("", value)
+    if len(digits) != 32 or not re.fullmatch(r"[0-9a-fA-F]{32}", digits):
+        return None
+    return f"{digits[:8]}-{digits[8:12]}-{digits[12:16]}-{digits[16:20]}-{digits[20:]}"
 
 
 @dataclass(frozen=True)

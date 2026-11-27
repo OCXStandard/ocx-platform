@@ -121,6 +121,17 @@ def test_non_guid_guidref_is_dropped_and_reported():
     assert ("Plate", "guidref") in {(s.cls, s.field) for s in up.synthesized}
 
 
+@pytest.mark.parametrize("source", [
+    "{A3D938C1-EC8D-4DE6-9309-8BBA79589D96}",  # AVEVA E3D (braced)
+    "A3D938C1EC8D4DE693098BBA79589D96",        # bare 32 hex digits
+])
+def test_legacy_guid_format_is_canonicalised(source):
+    up = Upgrader("3.1.0")
+    out = up.upgrade(make("3.1.0", "Plate", id="p1", guidref=source))
+    assert out.guidref == "A3D938C1-EC8D-4DE6-9309-8BBA79589D96"
+    assert "guidref" not in {d.field for d in up.dropped} | {s.field for s in up.synthesized}
+
+
 def test_guid_guidref_is_kept():
     up = Upgrader("3.1.0")
     assert up.upgrade(make("3.1.0", "Plate", id="p1", guidref=GUID)).guidref == GUID

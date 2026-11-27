@@ -25,14 +25,15 @@ from ocx_model_core.convert import convert, open_conversion
 from ocx_model_core.model.ir import Quantity
 from ocx_model_core.parsers.parser import OcxParser
 from ocx_model_core.serializers.order import target_xsds
-from ocx_model_core.upgrade.rules import ENUM_MAPS
+from ocx_model_core.upgrade.rules import ENUM_MAPS, canonical_guid
 from ocx_model_core.validation.schema import validate_schema
 
 DATA = Path(__file__).parent / "data"
 FIXTURES: dict[str, list[Path]] = {
     "3.0.x": [DATA / "ocx_300_stubs" / "ocxxml.3docx"],
     "3.1.0": [DATA / "integrity" / "TR02_TC01_ai3dx.3docx",
-              DATA / "integrity" / "TR02_TC04_ai3dx.3docx"],
+              DATA / "integrity" / "TR02_TC04_ai3dx.3docx",
+              DATA / "convert" / "tr02_tc01_ae3d.3docx"],  # braced {GUID}s
     "3.2.0": [DATA / "convert" / "tr04_tc13_ai3dx.3docx",
               DATA / "convert" / "tr05_tc04a_mbrh.3docx"],
 }
@@ -57,8 +58,9 @@ def _norm_value(v, nested, resets_self, resets_nested):
         return v.text.rsplit("}", 1)[-1]
     if isinstance(v, list):
         return [_norm_value(x, nested, resets_self, resets_nested) for x in v]
-    if isinstance(v, dict):
-        return {k: _norm_value(x, nested, resets_self, resets_nested) for k, x in v.items()}
+    if isinstance(v, dict):  # sections may be keyed by GUID as well as id
+        return {(canonical_guid(k) or k) if isinstance(k, str) else k:
+                _norm_value(x, nested, resets_self, resets_nested) for k, x in v.items()}
     if isinstance(v, tuple):
         return tuple(_norm_value(x, nested, resets_self, resets_nested) for x in v)
     if dataclasses.is_dataclass(v) and not isinstance(v, type):
@@ -74,6 +76,8 @@ def _norm(obj, inherited, resets_self, resets_nested):
     for f in dataclasses.fields(obj):
         new = None if f.name in drop else _norm_value(
             getattr(obj, f.name), nested, resets_self, resets_nested)
+        if f.name == "guidref" and isinstance(new, str):  # {GUID} → 8-4-4-4-12
+            new = canonical_guid(new) or new
         object.__setattr__(obj, f.name, new)
     purpose = getattr(obj, "compartment_purpose", None)
     if isinstance(purpose, str) and purpose in _PURPOSE:

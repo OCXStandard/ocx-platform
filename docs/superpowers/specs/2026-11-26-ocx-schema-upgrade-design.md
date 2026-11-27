@@ -62,7 +62,8 @@ Success criteria (all must hold for every full-model fixture):
 | 3.0/3.1 `SuperElliptical` Height/Width | `MajorDiameter = Width`, `MinorDiameter = Height` |
 | 3.1 `PlateCutBy/OuterContour` | → `PlateCutBy/InnerContour` (rename restricted to that parent) |
 | `EdgeReinforcementRef` `GUIDRef` | Dropped and reported (3.2.0 has no such attribute) |
-| `GUIDRef` values that are not GUIDs (3.2.0 enforces the `guid` pattern; e.g. a 3.0.0 exporter writes section names into `SectionRef/@GUIDRef`) | Dropped and reported |
+| `GUIDRef` in a legacy format (≤ 3.1.0 allows 32 hex digits with any spacing characters, e.g. `{BA3A77C2-…}` or no hyphens) | Reformatted to 8-4-4-4-12; hex digits and case are unchanged |
+| `GUIDRef` values that are not GUIDs (not 32 hex digits; e.g. a 3.0.0 exporter writes section names into `SectionRef/@GUIDRef`) | Dropped and reported |
 | New XSD-required 3.2.0 content (`BoundedRef` `ContourBounds`/`Offset`/`OffsetDirection`, `Surface` `PointOnSurface`/`Normal`, `RefPlane@displayGrid`, `BulbFlat` `FlangeWidth`/`BulbAngle`/`BulbOuterRadius`, …) | Filled with neutral placeholders (zeros, `false`, unit `Um`), as native exporters do; each one reported as a `SynthesizedField` |
 | `GradeValue` (16 → 6 members) | `A`,`B`,`D` kept; `A32/36/40`→`AH`, `D32/36/40`→`DH`, `E32/36/40`→`EH`, `F32/36/40`→`EH`, `C`→`B` — all approximated and reported (the strength/toughness level is lost); an enum value with no target on a required field raises `ConversionError` |
 | 3.0.x `CompartmentPurposeValue` | `Cargo`→`cargo_compartment`, `Ballast`→`ballast_tank`, `Machinery`→`machinery_compartment`, `Void`→`void`, `Passageway`→`passageway`, `Access`→`access_trunk` (exact); `Freshwater`/`Fuel`/`Lube`→`tank`, `Other`/`Miscellaneous`→`user_defined` (approximated and reported) |

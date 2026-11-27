@@ -18,10 +18,10 @@ from ocx_model_core.exeptions import ConversionError
 from ocx_model_core.upgrade.rules import (
     CLASS_RENAMES,
     ENUM_MAPS,
-    GUID_RE,
     REQUIRED_FILL,
     TARGET_VERSION,
     Drop,
+    canonical_guid,
     ruleset,
 )
 
@@ -274,10 +274,14 @@ class Upgrader:
             if val is None or (isinstance(val, list) and not val):
                 continue
             name = self._rename(type(obj), f.name)
-            if name == "guidref" and isinstance(val, str) and not GUID_RE.fullmatch(val):
-                self._report_drop(path, here, type(obj).__name__, f.name, val,
-                                  "GUIDRef is not a GUID")
-                continue
+            if name == "guidref" and isinstance(val, str):
+                guid = canonical_guid(val)
+                if guid is None:
+                    self._report_drop(path, here, type(obj).__name__, f.name, val,
+                                      "GUIDRef is not a GUID")
+                    continue
+                if name in target_fields:
+                    val = guid
             if name in target_fields:
                 nv = self._value(val, th[name], f"{path}/{f.name}", here)
                 if isinstance(nv, list):
