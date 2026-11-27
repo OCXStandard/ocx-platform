@@ -6,8 +6,8 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "ocx-model-core>=0.7,<0.8",
-    "ocx-geometry>=0.3,<0.4",
-    "ocx-rules>=0.1,<0.2",
+    "ocx-geometry>=0.3.2,<0.4",
+    "ocx-rules>=0.1.1,<0.2",
     "loguru>=0.7",
     "typer>=0.9",
     "rich>=13",

@@ -1,5 +1,9 @@
 # Changelog — ocx-integrity
 
+## 0.3.1 — 2026-11-27
+
+- Requires `ocx-model-core>=0.6.1,<0.8` (metadata only).
+
 ## 0.3.0 — 2026-11-20
 
 - Requires `ocx-model-core>=0.6.1,<0.7` (reads `IrPlate.offset`).

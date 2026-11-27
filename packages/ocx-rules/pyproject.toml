@@ -1,6 +1,6 @@
 [project]
 name = "ocx-rules"
-version = "0.1.0"
+version = "0.1.1"
 description = "Configurable best-practice rule engine for OCX .3docx models"
 readme = "README.md"
 requires-python = ">=3.12"

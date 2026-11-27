@@ -1,5 +1,11 @@
 # Changelog — ocx-rules
 
+## 0.1.1 — 2026-11-27
+
+### Changed
+
+- Requires `ocx-model-core>=0.6,<0.8` (metadata only).
+
 ## Unreleased
 
 ### Removed

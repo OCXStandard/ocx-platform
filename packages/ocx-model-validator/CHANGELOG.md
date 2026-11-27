@@ -12,7 +12,8 @@
 
 ### Changed
 
-- Requires `ocx-model-core>=0.7,<0.8` (conversion API).
+- Requires `ocx-model-core>=0.7,<0.8` (conversion API), `ocx-geometry>=0.3.2`
+  and `ocx-rules>=0.1.1` (the first releases allowing ocx-model-core 0.7).
 
 ## 0.7.0 — 2026-11-17
 

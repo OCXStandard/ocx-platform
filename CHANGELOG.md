@@ -3,6 +3,19 @@
 Workspace-level summary; each package keeps its own `CHANGELOG.md` under
 `packages/` with the details.
 
+## 0.9.0 — 2026-11-27
+
+### Added
+
+- `ocx-model-core`: schema conversion of OCX 3.x models to 3.2.0
+  (`convert`, `open_conversion`); `ocx-model-validator`: `validator convert`.
+
+### Release
+
+- Publishes `ocx-model-core` 0.7.0 and `ocx-model-validator` 0.8.0, plus
+  metadata-only releases allowing `ocx-model-core` 0.7: `ocx-geometry`
+  0.3.2, `ocx-rules` 0.1.1 and `ocx-integrity` 0.3.1.
+
 ## 0.8.3 — 2026-11-20
 
 ### Release
