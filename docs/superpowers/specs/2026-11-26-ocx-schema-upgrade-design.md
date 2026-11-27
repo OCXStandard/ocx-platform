@@ -26,9 +26,16 @@ Success criteria (all must hold for every full-model fixture):
      report carries `owner_id` (nearest id-bearing binding ancestor) and
      `owner_is_self`; the reset applies to attribute `field` of the IR
      object with that id when `owner_is_self`, otherwise to attribute
-     `field` of every IR object nested inside it (IR attribute names equal
-     binding field names for every reported field).
-   Any other difference is a failure.
+     `field` of every IR object nested inside it. IR attribute names equal
+     binding field names for every reported field except
+     `contour_bounds`, which resets `contour_start`/`contour_end`/
+     `contour_mid_point`;
+   - source-side `compartment_purpose` and `IrMaterial.grade` values
+     translated through the `RuleSet` enum maps (exact renames such as
+     `Cargo`→`cargo_compartment` or `A36`→`AH` are not reported).
+   Any other difference is a failure. Prototype: criteria 2 and 3 hold on
+   all five fixtures (both TR02 3.1.0 models, both native 3.2.0 models and
+   the 3.0.0 model).
 3. `ocx-integrity diff` between manifests built (same key) from the two
    **normalised** IRs of criterion 2 reports no changes. Integrity hashes
    cover `material_type` and the synthesized placeholders, so raw manifests
@@ -140,7 +147,10 @@ enriched incrementally — each IR addition shrinks the residual.
 Needed so criterion 2 holds for 3.0.x/3.1 sources:
 `_build_section` `HalfRoundBar`: `diameter = diameter or width`;
 `_parametric_hole` `super_elliptical`: `major = major_diameter or width`,
-`minor = minor_diameter or height`.
+`minor = minor_diameter or height`, and `width`/`height` are then cleared
+(the IR follows the 3.2.0 shape, which has no SuperElliptical Width/Height;
+`ocx_geometry.holes` reads only the diameters, so legacy super-elliptical
+holes also gain geometry).
 
 ### `ocx_model_core/serializers/` — IR → target binding
 
