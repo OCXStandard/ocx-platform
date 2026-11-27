@@ -1,0 +1,134 @@
+"""Per-source-version rule tables for upgrading OCX 3.x bindings to 3.2.0."""
+from __future__ import annotations
+
+import re
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+from ocx_model_core.exeptions import ConversionError
+
+TARGET_VERSION = "3.2.0"
+
+GUID_RE = re.compile(
+    r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+
+
+@dataclass(frozen=True)
+class Drop:
+    """A source field with no 3.2.0 home; dropped silently when *silent_if* holds."""
+    reason: str
+    silent_if: Callable[[Any], bool] | None = None
+
+
+@dataclass(frozen=True)
+class RuleSet:
+    """Rename and drop rules, keyed ``(binding class name | None, field)``.
+
+    Keys are matched along the source class MRO, so a key on a base type
+    (``ReferenceBaseT``) covers every subclass.
+    """
+    source_version: str
+    field_renames: Mapping[tuple[str | None, str], str]
+    drops: Mapping[tuple[str, str], Drop] = field(default_factory=dict)
+
+
+def _half_of_width(obj: Any) -> bool:
+    h, w = getattr(obj, "height", None), getattr(obj, "width", None)
+    return (h is not None and w is not None and h.unit == w.unit
+            and abs(h.numericvalue - w.numericvalue / 2) < 1e-9)
+
+
+_COMMON_RENAMES = {
+    (None, "physical_properties"): "mass_properties",
+    ("PhysicalPropertiesT", "dry_weight"): "moulded_dry_weight",
+    ("PhysicalPropertiesT", "center_of_gravity"): "moulded_center_of_gravity",
+    ("MaterialCatalogueT", "material"): "steel",
+    ("Plane3DT", "origin"): "point_on_surface",
+    ("UnboundedGeometryT", "grid_ref"): "unbounded_grid_ref",
+    ("UnboundedGeometryT", "surface_ref"): "unbounded_surface_ref",
+    ("OccurrenceT", "stiffener_ref"): "str_stiffener_ref",
+    ("OccurrenceT", "seam_ref"): "str_seam_ref",
+    ("OccurrenceT", "edge_reinforcement_ref"): "str_edge_reinforcement_ref",
+    ("RoundBarT", "height"): "diameter",
+    ("SuperEllipticalT", "width"): "major_diameter",
+    ("SuperEllipticalT", "height"): "minor_diameter",
+}
+_V30X_RENAMES = {
+    ("OccurrenceT", "hole_ref"): "hole_contour_ref",
+    ("HalfRoundBarT", "width"): "diameter",
+}
+_GONE = "attribute removed in 3.2.0"
+_HALF_ROUND = Drop("HalfRoundBar Height removed in 3.2.0 (Diameter = Width)", _half_of_width)
+
+RULESETS: dict[str, RuleSet] = {
+    "3.0.0": RuleSet("3.0.0", {**_COMMON_RENAMES, **_V30X_RENAMES}, {
+        ("ReferenceBaseT", "name"): Drop("ref name " + _GONE),
+        ("ReferenceBaseT", "guidref"): Drop("ref GUIDRef " + _GONE),
+        ("WebStiffenerRef", "position"): Drop("element removed in 3.2.0"),
+        ("HalfRoundBarT", "height"): _HALF_ROUND,
+    }),
+    "3.0.1": RuleSet("3.0.1", {**_COMMON_RENAMES, **_V30X_RENAMES}, {
+        ("ReferenceBaseT", "guidref"): Drop("ref GUIDRef " + _GONE),
+        ("WebStiffenerRef", "position"): Drop("element removed in 3.2.0"),
+        ("HalfRoundBarT", "height"): _HALF_ROUND,
+    }),
+    "3.1.0": RuleSet("3.1.0", {
+        **_COMMON_RENAMES, ("PlateCutByT", "outer_contour"): "inner_contour",
+    }, {
+        ("ReferenceBaseT", "guidref"): Drop("ref GUIDRef " + _GONE),
+        ("WebStiffenerRef", "contour_bounds"): Drop("element removed in 3.2.0"),
+    }),
+}
+
+# Values without a target type hint (root elements) are retyped by name.
+CLASS_RENAMES = {
+    "Material": "Steel",
+    "PhysicalProperties": "MassProperties",
+    "DryWeight": "MouldedDryWeight",
+    "CenterOfGravity": "MouldedCenterOfGravity",
+}
+
+# enum class name -> source value -> (target value | None, exact)
+ENUM_MAPS: dict[str, dict[str, tuple[str | None, bool]]] = {
+    "CompartmentPurposeValue": {
+        "Cargo": ("cargo_compartment", True),
+        "Ballast": ("ballast_tank", True),
+        "Machinery": ("machinery_compartment", True),
+        "Void": ("void", True),
+        "Passageway": ("passageway", True),
+        "Access": ("access_trunk", True),
+        "Freshwater": ("tank", False),
+        "Fuel": ("tank", False),
+        "Lube": ("tank", False),
+        "Other": ("user_defined", False),
+        "Miscellaneous": ("user_defined", False),
+    },
+    "GradeValue": {
+        "A": ("A", True), "B": ("B", True), "D": ("D", True),
+        "A32": ("AH", True), "A36": ("AH", True), "A40": ("AH", True),
+        "D32": ("DH", True), "D36": ("DH", True), "D40": ("DH", True),
+        "E32": ("EH", True), "E36": ("EH", True), "E40": ("EH", True),
+        "C": (None, False),
+        "F32": (None, False), "F36": (None, False), "F40": (None, False),
+    },
+}
+
+# Fields the 3.2.0 XSD requires but xsdata declares optional.
+REQUIRED_FILL = frozenset({
+    ("BoundedRefT", "contour_bounds"),
+    ("BoundedRefT", "offset"),
+    ("BoundedRefT", "offset_direction"),
+    ("SurfaceT", "point_on_surface"),
+    ("SurfaceT", "normal"),
+})
+
+
+def ruleset(source_version: str, target_version: str = TARGET_VERSION) -> RuleSet:
+    """Rules upgrading *source_version* to *target_version*."""
+    if target_version != TARGET_VERSION:
+        raise ConversionError(f"unsupported target version {target_version!r}")
+    try:
+        return RULESETS[source_version]
+    except KeyError:
+        raise ConversionError(f"unsupported source version {source_version!r}") from None

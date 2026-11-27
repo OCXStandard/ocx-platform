@@ -1,0 +1,308 @@
+"""Generic binding → binding up-converter (OCX 3.x → 3.2.0)."""
+from __future__ import annotations
+
+import dataclasses
+import enum
+import importlib
+import re
+import types
+import typing
+from dataclasses import dataclass
+from typing import Any
+from xml.etree.ElementTree import QName
+
+from loguru import logger
+from xsdata.formats.dataclass.models.generics import AnyElement, DerivedElement
+
+from ocx_model_core.exeptions import ConversionError
+from ocx_model_core.upgrade.rules import (
+    CLASS_RENAMES,
+    ENUM_MAPS,
+    GUID_RE,
+    REQUIRED_FILL,
+    TARGET_VERSION,
+    Drop,
+    ruleset,
+)
+
+
+@dataclass(frozen=True)
+class DroppedField:
+    """A source value with no (exact) home in the target schema.
+
+    ``owner_id`` is the id of the nearest id-bearing binding object holding
+    the field; ``owner_is_self`` is True when that object holds it directly.
+    """
+    path: str
+    owner_id: str | None
+    owner_is_self: bool
+    cls: str
+    field: str
+    value: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class SynthesizedField:
+    """A target-required value filled with a neutral placeholder."""
+    path: str
+    owner_id: str | None
+    owner_is_self: bool
+    cls: str
+    field: str
+
+
+def binding_module(version: str) -> types.ModuleType:
+    """The versioned xsdata module, e.g. ``ocx.ocx_320.ocx_320``."""
+    d = version.replace(".", "")
+    return importlib.import_module(f"ocx.ocx_{d}.ocx_{d}")
+
+
+def hint_members(hint: Any) -> list[Any]:
+    """All non-None member types of *hint*, with ``list[...]`` unwrapped."""
+    if hint is None or hint is type(None):
+        return []
+    origin = typing.get_origin(hint)
+    if origin in (typing.Union, types.UnionType):
+        return [m for a in typing.get_args(hint) for m in hint_members(a)]
+    if origin is list:
+        return hint_members(typing.get_args(hint)[0])
+    return [hint]
+
+
+def _is_list(hint: Any) -> bool:
+    origin = typing.get_origin(hint)
+    if origin is list:
+        return True
+    if origin in (typing.Union, types.UnionType):
+        return any(_is_list(a) for a in typing.get_args(hint))
+    return False
+
+
+def _no_default(f: dataclasses.Field) -> bool:
+    return f.default is dataclasses.MISSING and f.default_factory is dataclasses.MISSING
+
+
+Owner = tuple[str | None, bool]
+
+
+class Upgrader:
+    """Copy a source binding tree into the target binding classes.
+
+    Fields are copied by name; :mod:`rules` supplies renames, drops, enum
+    value maps and required-field fills. Any non-empty source field that is
+    neither copied, renamed nor dropped raises :class:`ConversionError`.
+    """
+
+    def __init__(self, source_version: str, target_version: str = TARGET_VERSION):
+        self.source_version = source_version
+        self.target_version = target_version
+        self.same = source_version == target_version
+        self.dropped: list[DroppedField] = []
+        self.synthesized: list[SynthesizedField] = []
+        if self.same:
+            return
+        self.rules = ruleset(source_version, target_version)
+        self.src = binding_module(source_version)
+        self.dst = binding_module(target_version)
+        self._sns = self.src.OcxXml.Meta.namespace
+        self._dns = self.dst.OcxXml.Meta.namespace
+        self._hints: dict[type, dict[str, Any]] = {}
+
+    # -- public -----------------------------------------------------------
+
+    def upgrade(self, obj: Any) -> Any:
+        """Upgrade a binding object (root or any element); same version → unchanged."""
+        if self.same:
+            return obj
+        out = self._value(obj, None, type(obj).__name__, (None, False))
+        if hasattr(out, "schema_version"):
+            out.schema_version = self.target_version
+        return out
+
+    def element_renames(self) -> dict[tuple[str | None, str], str]:
+        """``(parent XML name | None, source XML name) → target XML name``."""
+        if self.same:
+            return {}
+        out: dict[tuple[str | None, str], str] = {}
+        for (cname, fname), new in self.rules.field_renames.items():
+            src = self._xml_name(self.src, cname, fname)
+            dst = self._xml_name(self.dst, cname, new)
+            if src and dst and src != dst:
+                parent = cname.removesuffix("T") if cname else None
+                out[(parent, src)] = dst
+        return out
+
+    # -- helpers ----------------------------------------------------------
+
+    @staticmethod
+    def _xml_name(module: types.ModuleType, cname: str | None, fname: str) -> str | None:
+        classes = ([getattr(module, cname, None)] if cname else
+                   [c for c in vars(module).values()
+                    if isinstance(c, type) and dataclasses.is_dataclass(c)])
+        for c in classes:
+            if c is None:
+                continue
+            for f in dataclasses.fields(c):
+                if f.name == fname:
+                    return f.metadata.get("name")
+        return None
+
+    def _type_hints(self, cls: type) -> dict[str, Any]:
+        if cls not in self._hints:
+            self._hints[cls] = typing.get_type_hints(cls)
+        return self._hints[cls]
+
+    def _rename(self, cls: type, fname: str) -> str:
+        renames = self.rules.field_renames
+        for c in cls.__mro__:
+            if (c.__name__, fname) in renames:
+                return renames[(c.__name__, fname)]
+        return renames.get((None, fname), fname)
+
+    def _drop(self, cls: type, fname: str) -> Drop | None:
+        for c in cls.__mro__:
+            if (c.__name__, fname) in self.rules.drops:
+                return self.rules.drops[(c.__name__, fname)]
+        return None
+
+    def _requalify(self, q: Any) -> Any:
+        text = q.text if isinstance(q, QName) else q
+        prefix = "{" + self._sns + "}"
+        if isinstance(text, str) and text.startswith(prefix):
+            return QName("{" + self._dns + "}" + text[len(prefix):])
+        return q
+
+    def _report_drop(self, path: str, owner: Owner, cls: str, fname: str,
+                     value: Any, reason: str) -> None:
+        rec = DroppedField(path, owner[0], owner[1], cls, fname, str(value)[:200], reason)
+        logger.warning("Dropped {}.{} at {}: {} ({})", cls, fname, path, rec.value, reason)
+        self.dropped.append(rec)
+
+    # -- recursion --------------------------------------------------------
+
+    def _value(self, v: Any, hint: Any, path: str, owner: Owner) -> Any:
+        if v is None:
+            return None
+        if isinstance(v, list):
+            return [self._value(x, hint, f"{path}[{i}]", owner) for i, x in enumerate(v)]
+        if isinstance(v, enum.Enum):
+            return self._enum(v, hint, path, owner)
+        if isinstance(v, DerivedElement):
+            qname = self._requalify(QName(v.qname)).text if v.qname else v.qname
+            return DerivedElement(qname=qname, value=self._value(v.value, None, path, owner),
+                                  type=v.type)
+        if isinstance(v, AnyElement):
+            return v
+        if isinstance(v, QName):
+            return self._requalify(v)
+        if dataclasses.is_dataclass(v):
+            return self._dataclass(v, hint, path, owner)
+        return v
+
+    def _enum(self, v: enum.Enum, hint: Any, path: str, owner: Owner) -> Any:
+        name = type(v).__name__
+        cands = [c for c in hint_members(hint) if isinstance(c, type) and issubclass(c, enum.Enum)]
+        cls = cands[0] if len(cands) == 1 else getattr(self.dst, name, None)
+        if cls is None:
+            raise ConversionError(f"{path}: no target enum for {name}")
+        fname = re.sub(r"\[\d+\]$", "", path.rsplit("/", 1)[-1])
+        mapping = ENUM_MAPS.get(name, {})
+        if v.value in mapping:
+            new, exact = mapping[v.value]
+            if new is None:
+                self._report_drop(path, owner, name, fname, v.value,
+                                  f"no {self.target_version} {name} member")
+                return None
+            if not exact:
+                self._report_drop(path, owner, name, fname, v.value,
+                                  f"approximated as {new}")
+            return cls(new)
+        try:
+            return cls(self._requalify(v.value))
+        except ValueError:
+            if v.name in cls.__members__:
+                return cls[v.name]
+            raise ConversionError(f"{path}: {name}.{v.name} has no target value") from None
+
+    def _target_class(self, v: Any, hint: Any, path: str) -> type:
+        cands = [c for c in hint_members(hint) if dataclasses.is_dataclass(c)]
+        if len(cands) == 1:
+            return cands[0]
+        name = type(v).__name__
+        for c in cands:
+            if c.__name__ == name:
+                return c
+        c = getattr(self.dst, CLASS_RENAMES.get(name, name), None)
+        if c is not None and dataclasses.is_dataclass(c) and (not cands or c in cands):
+            return c
+        raise ConversionError(f"{path}: no target class for {name}")
+
+    def _required(self, cls: type, f: dataclasses.Field) -> bool:
+        if f.metadata.get("required") or _no_default(f):
+            return True
+        return any((c.__name__, f.name) in REQUIRED_FILL for c in cls.__mro__)
+
+    def _synthesize(self, hint: Any, fname: str, path: str) -> Any:
+        if _is_list(hint):
+            return [0.0, 0.0, 0.0]
+        c = hint_members(hint)[0]
+        if dataclasses.is_dataclass(c):
+            th = self._type_hints(c)
+            return c(**{
+                f.name: self._synthesize(th[f.name], f.name, f"{path}/{f.name}")
+                for f in dataclasses.fields(c)
+                if f.init and (f.metadata.get("required") or f.metadata.get("tokens")
+                               or f.name == "unit" or _no_default(f))})
+        if c is bool:
+            return False
+        if c in (float, int):
+            return c(0)
+        if c is str:
+            return "Um" if fname == "unit" else ""
+        raise ConversionError(f"{path}: cannot synthesize a {c!r} value")
+
+    def _dataclass(self, obj: Any, hint: Any, path: str, owner: Owner) -> Any:
+        cls = self._target_class(obj, hint, path)
+        own_id = getattr(obj, "id", None)
+        here: Owner = (own_id, True) if own_id else (owner[0], False)
+        th = self._type_hints(cls)
+        target_fields = {f.name for f in dataclasses.fields(cls) if f.init}
+        kw: dict[str, Any] = {}
+        for f in dataclasses.fields(obj):
+            val = getattr(obj, f.name)
+            if val is None or (isinstance(val, list) and not val):
+                continue
+            name = self._rename(type(obj), f.name)
+            if name == "guidref" and isinstance(val, str) and not GUID_RE.fullmatch(val):
+                self._report_drop(path, here, type(obj).__name__, f.name, val,
+                                  "GUIDRef is not a GUID")
+                continue
+            if name in target_fields:
+                nv = self._value(val, th[name], f"{path}/{f.name}", here)
+                if _is_list(th[name]) and not isinstance(nv, list):
+                    nv = [nv]
+                elif not _is_list(th[name]) and isinstance(nv, list):
+                    if len(nv) > 1:
+                        raise ConversionError(f"{path}/{f.name}: {len(nv)} values for a scalar")
+                    nv = nv[0] if nv else None
+                kw[name] = nv
+                continue
+            drop = self._drop(type(obj), f.name)
+            if drop is None:
+                if f.default is not dataclasses.MISSING and val == f.default:
+                    continue
+                raise ConversionError(
+                    f"{path}: unmapped {type(obj).__name__}.{f.name}={val!r}"[:300])
+            if drop.silent_if is not None and drop.silent_if(obj):
+                continue
+            self._report_drop(path, here, type(obj).__name__, f.name, val, drop.reason)
+        for f in dataclasses.fields(cls):
+            if f.init and f.name not in kw and self._required(cls, f):
+                kw[f.name] = self._synthesize(th[f.name], f.name, f"{path}/{f.name}")
+                self.synthesized.append(
+                    SynthesizedField(path, here[0], here[1], cls.__name__, f.name))
+        try:
+            return cls(**kw)
+        except TypeError as exc:
+            raise ConversionError(f"{path}: cannot build {cls.__name__}: {exc}") from exc

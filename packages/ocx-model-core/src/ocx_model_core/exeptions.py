@@ -28,3 +28,7 @@ class GeometryError(XmlParserError):
 
 class SectionError(XmlParserError):
     """Cross-section assembly failed (no frame table, position outside hull, ...)."""
+
+
+class ConversionError(ValueError):
+    """Schema conversion failed (unsupported version, unmappable field, IR-only part)."""
