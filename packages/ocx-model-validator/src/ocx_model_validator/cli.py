@@ -14,7 +14,7 @@ Usage::
     validator report all MODEL.3docx ...
     validator validate schema MODEL.3docx [--max-errors N]
     validator validate rules MODEL.3docx [--config FILE] [--category CAT] [--rule ID] ...
-        validator convert MODEL.3docx [-o OUT.3docx] [--target VERSION] [--no-validate] [--force]
+    validator convert MODEL.3docx [-o OUT.3docx] [--target VERSION] [--no-validate] [--force]
 """
 from __future__ import annotations
 
