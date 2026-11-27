@@ -1,5 +1,34 @@
 # Changelog — ocx-model-core
 
+## 0.7.0 — 2026-11-27
+
+### Added
+
+- Schema conversion of OCX 3.0.0 / 3.0.1 / 3.1.0 / 3.2.0 models to 3.2.0:
+  `open_conversion(src)` (edit `session.ir`, then `session.write(dst)`) and
+  `convert(src, dst)`. Lossless: values without a 3.2.0 home and placeholders
+  for newly required fields are reported in `ConversionResult.dropped` /
+  `.synthesized`; the output is XSD-validated before it is kept, and the
+  temporary file is always cleaned up.
+- Steel grades: the 3.2.0 `GradeValue` only has A, B, D, AH, DH, EH. A/B/D
+  are kept; A32/36/40 → AH, D32/36/40 → DH, E/F32/36/40 → EH and C → B are
+  approximations and are reported as dropped (the strength/toughness level
+  is lost).
+- IR edits: clearing a part's material/section ref clears only the ref
+  attributes (the `PlateMaterial`/`SectionRef` element and its
+  thickness/scantlings are kept); deleting an element (e.g. a panel) whose
+  child parts are still in the IR raises `ConversionError` (no cascading
+  deletes).
+- `ocx_model_core.upgrade` (rule-driven binding upgrader) and
+  `ocx_model_core.serializers` (IR overlay, choice-order restoration).
+- `ConversionError(ValueError)`.
+
+### Fixed
+
+- OCX 3.0.x HalfRoundBar `Width` and OCX < 3.2.0 SuperElliptical
+  `Width`/`Height` are now read as `diameter` / `major_diameter` /
+  `minor_diameter` (legacy super-elliptical holes gain geometry).
+
 ## 0.6.1 — 2026-11-20
 
 ### Added

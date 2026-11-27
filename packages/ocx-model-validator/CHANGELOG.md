@@ -1,5 +1,19 @@
 # Changelog — ocx-model-validator
 
+## 0.8.0 — 2026-11-27
+
+### Added
+
+- `validator convert MODEL [-o OUT] [--target VERSION] [--no-validate] [--force]`:
+  convert an OCX 3.x model to the latest schema (default output
+  `<stem>_v320.3docx` beside the model). Exit codes: 0 converted,
+  1 output invalid (kept only with `--force`), 2 cannot convert,
+  3 cannot write.
+
+### Changed
+
+- Requires `ocx-model-core>=0.7,<0.8` (conversion API).
+
 ## 0.7.0 — 2026-11-17
 
 ### Removed (breaking)
