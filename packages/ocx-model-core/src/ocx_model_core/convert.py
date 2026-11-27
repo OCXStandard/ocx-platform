@@ -1,0 +1,126 @@
+"""Convert OCX 3.x models to the latest (or a given) schema version.
+
+::
+
+    session = open_conversion("model.3docx")   # parse, build IR, upgrade
+    session.ir.plates["p1"].thickness = Quantity(14.0, "Umm")
+    result = session.write("model_v320.3docx")
+
+    convert("model.3docx", "model_v320.3docx")  # one-shot
+"""
+from __future__ import annotations
+
+import copy
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from loguru import logger
+from xsdata.formats.dataclass.serializers import XmlSerializer
+from xsdata.formats.dataclass.serializers.config import SerializerConfig
+
+from ocx_model_core.builders.factory import get_builder
+from ocx_model_core.exeptions import ConversionError
+from ocx_model_core.model.ir import IrVessel
+from ocx_model_core.parsers.parser import OcxParser
+from ocx_model_core.serializers.base import OWNED_COLLECTIONS
+from ocx_model_core.serializers.factory import get_serializer, latest_version
+from ocx_model_core.serializers.order import restore_choice_order, target_xsds
+from ocx_model_core.upgrade.engine import DroppedField, SynthesizedField, Upgrader
+from ocx_model_core.validation.schema import validate_schema
+
+SOURCE_VERSIONS: tuple[str, ...] = ("3.0.0", "3.0.1", "3.1.0", "3.2.0")
+_UNITSML_NS = "urn:oasis:names:tc:unitsml:schema:xsd:UnitsMLSchema_lite-0.9.18"
+
+
+@dataclass
+class ConversionResult:
+    source_version: str
+    target_version: str
+    output: Path | None
+    valid: bool | None  # None when validation was skipped
+    error_count: int = 0
+    overlaid: int = 0
+    added: int = 0
+    removed: int = 0
+    dropped: list[DroppedField] = field(default_factory=list)
+    synthesized: list[SynthesizedField] = field(default_factory=list)
+
+
+class ConversionSession:
+    """A parsed source model, its editable IR and the upgraded skeleton."""
+
+    def __init__(self, src: str | Path, target: str = "latest"):
+        self.source = Path(src)
+        self.target_version = latest_version() if target == "latest" else target
+        self._serializer = get_serializer(self.target_version)
+        self.source_xml = self.source.read_bytes()
+        root = OcxParser().parse(str(self.source))
+        self.source_version = root.schema_version
+        if self.source_version not in SOURCE_VERSIONS:
+            raise ConversionError(
+                f"unsupported source version {self.source_version!r}; "
+                f"supported: {', '.join(SOURCE_VERSIONS)}")
+        self.ir: IrVessel = get_builder(self.source_version).build(root)
+        self.baseline = {c: copy.deepcopy(getattr(self.ir, c)) for c in OWNED_COLLECTIONS}
+        upgrader = Upgrader(self.source_version, self.target_version)
+        self.skeleton = upgrader.upgrade(root)
+        self.dropped = list(upgrader.dropped)
+        self.synthesized = list(upgrader.synthesized)
+        self._element_renames = upgrader.element_renames()
+        logger.info("Opened {} ({} → {}): {} dropped, {} synthesized", self.source,
+                    self.source_version, self.target_version, len(self.dropped),
+                    len(self.synthesized))
+
+    def to_xml(self) -> bytes:
+        """Overlay the IR onto a copy of the skeleton and serialize it."""
+        skeleton = copy.deepcopy(self.skeleton)
+        self._stats = self._serializer.serialize(self.ir, self.baseline, skeleton)
+        xml = XmlSerializer(config=SerializerConfig(indent="  ")).render(
+            skeleton, ns_map={"ocx": type(skeleton).Meta.namespace, "unitsml": _UNITSML_NS})
+        return restore_choice_order(self.source_xml, xml.encode("utf-8"),
+                                    target_xsds(self.target_version), self._element_renames)
+
+    def write(self, dst: str | Path, validate: bool = True,
+              force: bool = False) -> ConversionResult:
+        """Write the converted model to *dst*.
+
+        The output goes to a temporary file next to *dst*, is validated
+        against the target XSD (unless *validate* is False) and is moved
+        into place when valid or *force* is set; otherwise it is deleted
+        and ``ConversionResult.output`` is ``None``.
+        """
+        dst = Path(dst)
+        if dst.resolve() == self.source.resolve():
+            raise ConversionError(f"output {dst} must differ from the source")
+        data = self.to_xml()
+        tmp = dst.with_name(f".{dst.stem}.tmp{dst.suffix}")
+        tmp.write_bytes(data)
+        valid: bool | None = None
+        error_count = 0
+        if validate:
+            check = validate_schema(tmp)
+            valid, error_count = check.valid, check.error_count
+            for err in check.errors[:20]:
+                logger.error("{}:{}: {}", dst.name, err.line, err.message)
+        if valid is not False or force:
+            os.replace(tmp, dst)
+            output: Path | None = dst
+        else:
+            tmp.unlink()
+            output = None
+        return ConversionResult(
+            self.source_version, self.target_version, output, valid, error_count,
+            self._stats.overlaid, self._stats.added, self._stats.removed,
+            list(self.dropped), list(self.synthesized))
+
+
+def open_conversion(src: str | Path, target: str = "latest") -> ConversionSession:
+    """Parse *src*, build its IR and upgrade its binding tree to *target*."""
+    return ConversionSession(src, target)
+
+
+def convert(src: str | Path, dst: str | Path, target: str = "latest",
+            validate: bool = True, force: bool = False) -> ConversionResult:
+    """Convert *src* to *target* and write it to *dst*."""
+    return open_conversion(src, target).write(dst, validate=validate, force=force)

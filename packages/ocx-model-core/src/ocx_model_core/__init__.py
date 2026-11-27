@@ -5,13 +5,17 @@ Public API
 OcxParser       — parse a .3docx file into an OCX root dataclass
 get_builder     — return the correct IR builder for a schema version
 IrVessel        — root IR dataclass (schema-neutral)
+open_conversion — parse + upgrade a model; edit .ir, then .write(dst)
+convert         — one-shot conversion to the latest (or a given) schema
 
 Exceptions
 ----------
-XmlParserError, SourceError, DynamicLoaderError, ConverterError
+XmlParserError, SourceError, DynamicLoaderError, ConverterError, ConversionError
 """
 from ocx_model_core.builders.factory import get_builder
+from ocx_model_core.convert import ConversionResult, ConversionSession, convert, open_conversion
 from ocx_model_core.exeptions import (
+    ConversionError,
     ConverterError,
     ConverterWarning,
     DynamicLoaderError,
@@ -35,4 +39,9 @@ __all__ = [
     "DynamicLoaderError",
     "ConverterError",
     "ConverterWarning",
+    "open_conversion",
+    "convert",
+    "ConversionSession",
+    "ConversionResult",
+    "ConversionError",
 ]
