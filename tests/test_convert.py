@@ -68,3 +68,13 @@ def test_invalid_output_is_kept_with_force(tmp_path, monkeypatch):
 def test_validation_can_be_skipped(tmp_path):
     result = convert(MODEL, tmp_path / "out.3docx", validate=False)
     assert result.valid is None and result.output.exists()
+
+
+def test_temp_file_removed_when_validation_raises(tmp_path, monkeypatch):
+    def _boom(_path):
+        raise ConversionError("validator crashed")
+
+    monkeypatch.setattr(convert_mod, "validate_schema", _boom)
+    with pytest.raises(ConversionError, match="validator crashed"):
+        convert(MODEL, tmp_path / "out.3docx")
+    assert list(tmp_path.iterdir()) == []

@@ -1648,7 +1648,9 @@ from types import SimpleNamespace
 
 import pytest
 
-import ocx_model_core.convert as convert_mod
+import importlib
+
+convert_mod = importlib.import_module("ocx_model_core.convert")  # the package re-exports a convert() function
 from ocx_model_core.convert import convert, open_conversion
 from ocx_model_core.exeptions import ConversionError
 from ocx_model_core.parsers.parser import OcxParser
@@ -1895,7 +1897,9 @@ import pytest
 from ocx_model_validator.cli import app
 from typer.testing import CliRunner
 
-import ocx_model_core.convert as convert_mod
+import importlib
+
+convert_mod = importlib.import_module("ocx_model_core.convert")  # the package re-exports a convert() function
 
 runner = CliRunner()
 MODEL = Path(__file__).parent / "data" / "integrity" / "TR02_TC01_ai3dx.3docx"

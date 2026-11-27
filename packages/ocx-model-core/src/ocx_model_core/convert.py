@@ -98,17 +98,18 @@ class ConversionSession:
         tmp.write_bytes(data)
         valid: bool | None = None
         error_count = 0
-        if validate:
-            check = validate_schema(tmp)
-            valid, error_count = check.valid, check.error_count
-            for err in check.errors[:20]:
-                logger.error("{}:{}: {}", dst.name, err.line, err.message)
-        if valid is not False or force:
-            os.replace(tmp, dst)
-            output: Path | None = dst
-        else:
-            tmp.unlink()
-            output = None
+        output: Path | None = None
+        try:
+            if validate:
+                check = validate_schema(tmp)
+                valid, error_count = check.valid, check.error_count
+                for err in check.errors[:20]:
+                    logger.error("{}:{}: {}", dst.name, err.line, err.message)
+            if valid is not False or force:
+                os.replace(tmp, dst)
+                output = dst
+        finally:
+            tmp.unlink(missing_ok=True)
         return ConversionResult(
             self.source_version, self.target_version, output, valid, error_count,
             self._stats.overlaid, self._stats.added, self._stats.removed,
