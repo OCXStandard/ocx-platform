@@ -14,6 +14,7 @@ Usage::
     validator report all MODEL.3docx ...
     validator validate schema MODEL.3docx [--max-errors N]
     validator validate rules MODEL.3docx [--config FILE] [--category CAT] [--rule ID] ...
+        validator convert MODEL.3docx [-o OUT.3docx] [--target VERSION] [--no-validate] [--force]
 """
 from __future__ import annotations
 
@@ -413,6 +414,53 @@ def validate_rules_cmd(
         or r.status is RuleStatus.CRASHED
         for r in results)
     raise typer.Exit(code=1 if failed else 0)
+
+
+@app.command("convert")
+def convert_cmd(
+    model: Path = _MODEL_ARG,
+    output: Path | None = typer.Option(
+        None, "--output", "-o",
+        help="Output file (default: MODEL_v<target digits>.3docx beside the model; "
+             "an existing file is overwritten)."),
+    target: str = typer.Option(
+        "latest", "--target", help="Target schema version (default: latest supported)."),
+    no_validate: bool = typer.Option(
+        False, "--no-validate", help="Skip XSD validation of the output."),
+    force: bool = typer.Option(
+        False, "--force", help="Keep the output even when it fails XSD validation."),
+) -> None:
+    """Convert an OCX 3.x model to the latest (or --target) schema version.
+
+    Exit codes: 0 = converted (and valid), 1 = output XSD-invalid (kept only
+    with --force), 2 = cannot convert, 3 = cannot write the output.
+    """
+    from ocx_model_core.convert import open_conversion
+    from ocx_model_core.exeptions import (
+        ConversionError,
+        SchemaVersionError,
+        SourceError,
+        XmlParserError,
+    )
+
+    try:
+        session = open_conversion(model, target)
+        digits = session.target_version.replace(".", "")
+        dst = output or model.with_name(f"{model.stem}_v{digits}.3docx")
+        result = session.write(dst, validate=not no_validate, force=force)
+    except (ConversionError, SchemaVersionError, SourceError, XmlParserError) as exc:
+        logger.error("{}", exc)
+        raise typer.Exit(code=2) from exc
+    except OSError as exc:
+        logger.error("Cannot write the output: {}", exc)
+        raise typer.Exit(code=3) from exc
+
+    status = {True: "valid", False: f"INVALID ({result.error_count} errors)",
+              None: "not validated"}[result.valid]
+    typer.echo(f"{model.name} {result.source_version} -> {result.target_version}: {status}; "
+               f"{len(result.dropped)} dropped, {len(result.synthesized)} synthesized")
+    typer.echo(f"Written: {result.output}" if result.output else "Output not written.")
+    raise typer.Exit(code=1 if result.valid is False else 0)
 
 
 def entrypoint() -> None:
