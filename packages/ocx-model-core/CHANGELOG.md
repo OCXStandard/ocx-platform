@@ -18,6 +18,8 @@
   spacing characters) are reformatted to the 3.2.0 8-4-4-4-12 pattern with
   the hex digits unchanged; only values that are not 32 hex digits are
   dropped and reported.
+- An empty `<ReferenceSurfaces/>` (valid up to 3.1.0, invalid in 3.2.0) is
+  omitted; it carries no data.
 - IR edits: clearing a part's material/section ref clears only the ref
   attributes (the `PlateMaterial`/`SectionRef` element and its
   thickness/scantlings are kept); deleting an element (e.g. a panel) whose

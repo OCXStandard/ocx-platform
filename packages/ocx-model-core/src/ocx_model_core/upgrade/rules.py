@@ -138,6 +138,10 @@ REQUIRED_FILL = frozenset({
     ("SurfaceT", "normal"),
 })
 
+# Containers the source schema allows empty but 3.2.0 requires content in;
+# an empty one carries no data and is omitted (its parent slot is optional).
+OMIT_IF_EMPTY = frozenset({"ReferenceSurfacesT"})
+
 
 def ruleset(source_version: str, target_version: str = TARGET_VERSION) -> RuleSet:
     """Rules upgrading *source_version* to *target_version*."""

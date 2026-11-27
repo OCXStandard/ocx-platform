@@ -18,6 +18,7 @@ from ocx_model_core.exeptions import ConversionError
 from ocx_model_core.upgrade.rules import (
     CLASS_RENAMES,
     ENUM_MAPS,
+    OMIT_IF_EMPTY,
     REQUIRED_FILL,
     TARGET_VERSION,
     Drop,
@@ -81,6 +82,13 @@ def _is_list(hint: Any) -> bool:
 
 def _no_default(f: dataclasses.Field) -> bool:
     return f.default is dataclasses.MISSING and f.default_factory is dataclasses.MISSING
+
+
+def _omit_if_empty(v: Any) -> bool:
+    """*v* is an :data:`OMIT_IF_EMPTY` container with no content."""
+    return (dataclasses.is_dataclass(v) and not isinstance(v, type)
+            and any(c.__name__ in OMIT_IF_EMPTY for c in type(v).__mro__)
+            and all(getattr(v, f.name) in (None, []) for f in dataclasses.fields(v)))
 
 
 Owner = tuple[str | None, bool]
@@ -272,6 +280,8 @@ class Upgrader:
         for f in dataclasses.fields(obj):
             val = getattr(obj, f.name)
             if val is None or (isinstance(val, list) and not val):
+                continue
+            if _omit_if_empty(val):
                 continue
             name = self._rename(type(obj), f.name)
             if name == "guidref" and isinstance(val, str):

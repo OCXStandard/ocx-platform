@@ -56,6 +56,19 @@ def test_every_stub_upgrades(version):
     assert upgraded > 100
 
 
+def test_empty_reference_surfaces_is_omitted():
+    # 3.1.0 allows an empty <ReferenceSurfaces/>; 3.2.0 requires a surface.
+    decl = DeclarationOfOcxImport(name="ocx", version="3.1.0")
+    src = OcxParser().parse_from_string(
+        xml_str=(DATA / "ocx_310_stubs" / "vessel.3docx").read_text(encoding="utf-8"),
+        declaration=decl)
+    src.reference_surfaces = make("3.1.0", "ReferenceSurfaces")
+    up = Upgrader("3.1.0")
+    out = up.upgrade(src)
+    assert out.reference_surfaces is None
+    assert not [r for r in up.dropped + up.synthesized if "reference_surfaces" in r.path]
+
+
 def test_round_bar_height_renamed_to_diameter():
     out = Upgrader("3.1.0").upgrade(make("3.1.0", "RoundBar", height=Quantity(40.0, "Umm")))
     assert type(out).__name__ == "RoundBar"
