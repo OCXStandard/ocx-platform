@@ -21,12 +21,13 @@ Success criteria (all must hold for every full-model fixture):
    - enum values replaced by their value, QName values by their local name
      (enums of different binding modules never compare equal);
    - `float('nan') == float('nan')`;
-   - fields reported in `ConversionResult.synthesized` reset to `None` on
-     the output side;
-   - `IrLimitedByRef.guidref` cleared where `ref_type ==
-     "EdgeReinforcementRef"` (3.2.0 has no such attribute);
-   - fields reported in `ConversionResult.dropped` reset to `None` on the
-     source side.
+   - every field reported in `ConversionResult.dropped` or
+     `ConversionResult.synthesized` reset to `None` on **both** sides. A
+     report carries `owner_id` (nearest id-bearing binding ancestor) and
+     `owner_is_self`; the reset applies to attribute `field` of the IR
+     object with that id when `owner_is_self`, otherwise to attribute
+     `field` of every IR object nested inside it (IR attribute names equal
+     binding field names for every reported field).
    Any other difference is a failure.
 3. `ocx-integrity diff` between manifests built (same key) from the two
    **normalised** IRs of criterion 2 reports no changes. Integrity hashes
@@ -54,16 +55,17 @@ Success criteria (all must hold for every full-model fixture):
 | 3.0/3.1 `SuperElliptical` Height/Width | `MajorDiameter = Width`, `MinorDiameter = Height` |
 | 3.1 `PlateCutBy/OuterContour` | → `PlateCutBy/InnerContour` (rename restricted to that parent) |
 | `EdgeReinforcementRef` `GUIDRef` | Dropped and reported (3.2.0 has no such attribute) |
+| `GUIDRef` values that are not GUIDs (3.2.0 enforces the `guid` pattern; e.g. a 3.0.0 exporter writes section names into `SectionRef/@GUIDRef`) | Dropped and reported |
 | New XSD-required 3.2.0 content (`BoundedRef` `ContourBounds`/`Offset`/`OffsetDirection`, `Surface` `PointOnSurface`/`Normal`, `RefPlane@displayGrid`, `BulbFlat` `FlangeWidth`/`BulbAngle`/`BulbOuterRadius`, …) | Filled with neutral placeholders (zeros, `false`, unit `Um`), as native exporters do; each one reported as a `SynthesizedField` |
 | `GradeValue` (16 → 6 members) | `A`,`B`,`D` kept; `A32/36/40`→`AH`, `D32/36/40`→`DH`, `E32/36/40`→`EH`; `C` and `F*` dropped and reported |
 | 3.0.x `CompartmentPurposeValue` | `Cargo`→`cargo_compartment`, `Ballast`→`ballast_tank`, `Machinery`→`machinery_compartment`, `Void`→`void`, `Passageway`→`passageway`, `Access`→`access_trunk` (exact); `Freshwater`/`Fuel`/`Lube`→`tank`, `Other`/`Miscellaneous`→`user_defined` (approximated and reported) |
 | Choice-group order | Restored by a post-serialization lxml pass (see below); upstream binding regeneration rejected |
-| Fixtures | User provides small 3.0.x and native 3.2.0 models; trimmed copies committed under `tests/data/convert/` |
+| Fixtures | 3.1.0: `tests/data/integrity/TR02_TC0{1,4}_ai3dx.3docx`; native 3.2.0: `tr04_tc13_ai3dx.3docx` and `tr05_tc04a_mbrh.3docx` (consortium test-round models, 42/69 KB) copied to `tests/data/convert/`; 3.0.0: the committed full model `tests/data/ocx_300_stubs/ocxxml.3docx` (26 MB, source itself XSD-invalid, so criterion 1 is the output only) under the `integration` marker |
 
 ## Architecture
 
 ```
-src.3docx ─OcxParser─► raw 3.x binding ─┬─ OcxV3Builder ─► IrVessel (+ baseline id snapshot)
+src.3docx ─OcxParser─► raw 3.x binding ─┬─ OcxV3Builder ─► IrVessel (+ baseline snapshot of owned collections)
                                         └─ Upgrader ─► raw 3.2.0 binding ("skeleton")
 IrVessel + skeleton ─ OcxV32Serializer (overlay) ─► 3.2.0 binding
     ─ XmlSerializer ─► XML ─ restore_choice_order(source XML) ─► out.3docx ─ XSD validation
@@ -116,18 +118,22 @@ enriched incrementally — each IR addition shrinks the residual.
     required (`metadata["required"]` or no default), a missing value is
     synthesized recursively (dataclass → its required fields, `bool` →
     `False`, number → `0`, token list → `[0.0, 0.0, 0.0]`, `unit` →
-    `"Um"`) and recorded as a `SynthesizedField(path, cls, field)`.
+    `"Um"`) and recorded as a `SynthesizedField`.
 - A non-empty source field that is neither copied, renamed nor dropped
   raises `ConversionError` — never silent loss. A value equal to the
   source field default whose target lacks the field is skipped silently
   (xsdata cannot distinguish an absent attribute from its default). Every
-  drop is logged and recorded as a `DroppedField(path, field, value, reason)`.
+  drop is logged and recorded as a `DroppedField(path, owner_id,
+  owner_is_self, cls, field, value, reason)`; synthesized values as
+  `SynthesizedField(path, owner_id, owner_is_self, cls, field)`.
 - `element_renames`: `(parent XML name | None, source XML name) → target
   XML name` (from the field renames' metadata), used by the
   order-restoration pass; parent-restricted because `OuterContour` is only
   renamed under `PlateCutBy`.
-- Prototype result: with these rules every 3.0.0 and 3.1.0 stub upgrades
-  and both TR02 3.1.0 models upgrade to schema-valid 3.2.0.
+- Prototype result: with these rules every 3.0.0 and 3.1.0 stub upgrades;
+  both TR02 3.1.0 models and the full 3.0.0 model upgrade to schema-valid
+  3.2.0; six native 3.2.0 models round-trip XML-equivalent (criterion 4)
+  after order restoration.
 
 ### Builder legacy fallbacks (`OcxV3Builder`)
 
@@ -139,15 +145,17 @@ Needed so criterion 2 holds for 3.0.x/3.1 sources:
 ### `ocx_model_core/serializers/` — IR → target binding
 
 - `base.py`: `IOcxSerializer` ABC with `target_version()` and
-  `serialize(ir, skeleton, baseline_ids) -> OverlayStats`.
+  `serialize(ir, baseline, skeleton) -> OverlayStats`.
 - `factory.py`: `get_serializer(version)` and `latest_version()` backed by a
   `_SERIALIZER_REGISTRY`, mirroring `builders/factory.py`.
-- `fields.py`: minimal-write setters (`set_attr`, `set_enum`, `set_qty`,
-  `set_ref`, `set_mass`). A setter compares the skeleton's current value,
-  decoded with the **same `OcxV3Builder` helpers the builder uses**
-  (`_qty`, `_enum`, `_ref`, `_mass_properties`), against the IR value and
-  writes only on a real difference — so an unedited IR leaves the skeleton
-  byte-for-byte as xsdata parsed it.
+- `fields.py`: setters (`set_attr`, `set_enum`, `set_qty`, `set_ref`,
+  `set_mass`) that build target binding values from IR values.
+  **Minimal write against a baseline:** `open_conversion` keeps a deep copy
+  of the owned IR collections as built; a mapper writes an owned field only
+  when the current IR value differs from the baseline value (for additions
+  the baseline is `None`). An unedited IR therefore leaves the skeleton
+  exactly as upgraded — comparing against the skeleton instead would write
+  pre-upgrade values back (e.g. grade `A36` over the upgraded `AH`).
 - `mappers.py`: one mapper per IR type. v1 ownership:
   - plates/brackets: `name`, `guidref`, `function_type` (not when
     `function_type_inherited`), `PlateMaterial` ref + `Thickness`,
@@ -173,8 +181,11 @@ one list per element type, so interleaved children (composite-curve
 segments, `LimitedBy` refs, …) come back grouped by type. After
 serialization an lxml pass:
 
-1. reads the unbounded choice groups (sets of element names) from the
-   target XSD;
+1. reads the interleavable groups (sets of element names) from the target
+   OCX and UnitsML XSDs: every `xs:choice` or `xs:sequence` with
+   `maxOccurs="unbounded"` (UnitsML `Dimension` uses the latter), and every
+   unbounded reference to an abstract head with several substitution
+   members (`MetallicMaterial` → `Steel` | `Aluminium`);
 2. keys every element in source and output as
    `(nearest proper ancestor id, element name, own id | localRef | GUIDRef, occurrence)`,
    translating source names through `element_renames`;
@@ -193,8 +204,8 @@ result = session.write(dst, validate=True, force=False)
 convert(src, dst, target="latest", validate=True, force=False) -> ConversionResult
 ```
 
-`ConversionSession` holds the source path and XML, the IR, the baseline id
-snapshot per collection, the skeleton and the drops. Deletions are
+`ConversionSession` holds the source path and XML, the IR, the baseline
+snapshot of the owned collections, the skeleton and the drops. Deletions are
 `baseline − current` ids, additions `current − baseline` ids, so objects the
 builder skipped are never mistaken for deletions. `write` overlays,
 serializes, restores order, writes a temp file next to `dst`, validates it,
@@ -251,9 +262,10 @@ version, `ConversionError`), 3 cannot write.
   write the right field with the original unit; inherited `functionType`
   not emitted.
 - **Overlay:** edit, add (section, material), structural add error, delete.
-- **Acceptance (TR02 3.1.0 models in `tests/data/integrity/` plus
-  user-provided models in `tests/data/convert/`):** success criteria 1–4;
-  a guard test requires at least one 3.0.x and one native 3.2.0 fixture.
+- **Acceptance:** success criteria 1–4 on the fixtures listed under
+  Decisions (criterion 4 on the native 3.2.0 ones); the 3.0.0 model runs
+  under the `integration` marker; a guard test requires at least one
+  fixture per source family (3.0.x, 3.1.0, 3.2.0) to exist.
 - **CLI:** exit codes 0 / 1 / 2 and the default output name.
 
 ## Known issues (out of scope)
