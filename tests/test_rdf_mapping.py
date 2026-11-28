@@ -2,9 +2,23 @@
 
 from __future__ import annotations
 
-from ocx_model_core.model.ir import IrLimitedByRef, Quantity, Ref
+import pytest
+from ocx_model_core.model.ir import (
+    IrAngleSection,
+    IrBulbFlatSection,
+    IrLimitedByRef,
+    IrLSectionOvershootFlange,
+    IrMaterial,
+    IrTSection,
+    IrTubeSection,
+    ParentKind,
+    ParentRef,
+    Quantity,
+    Ref,
+)
 from ocx_rdf.engine import build_engineering_graph
 from ocx_rdf.iris import IriPolicy
+from ocx_rdf.mapping import all_terms
 from ocx_rdf.namespaces import OCXF, OCXO
 from rdflib import RDF, RDFS, BNode, Graph, Literal, URIRef
 
@@ -117,11 +131,141 @@ def test_unknown_concepts_warn():
     ]
 
 
-def test_geometry_limits_are_skipped_silently():
+@pytest.mark.parametrize("ref_type", ["SurfaceRef", "EdgeCurveRef", "FreeEdgeCurve3D"])
+def test_geometry_limits_are_skipped_silently(ref_type):
     vessel = make_rdf_vessel()
-    vessel.panels["P1"].limited_by.append(IrLimitedByRef("SurfaceRef", "SURF1"))
+    vessel.panels["P1"].limited_by.append(IrLimitedByRef(ref_type, "GEOM1"))
     g, warnings = _build(vessel)
     assert set(g.objects(PANEL, OCXO.limitedBy)) == {SEAM, STIFFENER}
+    assert warnings == []
+
+
+def test_grid_limit_resolves_to_the_ref_plane():
+    vessel = make_rdf_vessel()
+    vessel.panels["P1"].limited_by.append(IrLimitedByRef("GridRef", "FR10"))
+    g, warnings = _build(vessel)
+    assert set(g.objects(PANEL, OCXO.limitedBy)) == {SEAM, STIFFENER, REF_PLANE}
+    assert warnings == []
+
+
+def test_unresolved_part_limit_warns_and_writes_no_triple():
+    vessel = make_rdf_vessel()
+    vessel.panels["P1"].limited_by.append(IrLimitedByRef("PanelRef", "NOPE"))
+    g, warnings = _build(vessel)
+    assert set(g.objects(PANEL, OCXO.limitedBy)) == {SEAM, STIFFENER}
+    assert warnings == ["unresolved reference 'NOPE' on panel P1"]
+
+
+def test_has_part_only_for_parts_owned_by_the_vessel():
+    g, _ = _build()
+    assert (None, OCXO.hasPart, None) not in g
+
+    vessel = make_rdf_vessel()
+    vessel.stiffeners["ST1"].parent_ref = ParentRef(ParentKind.VESSEL, "V1")
+    g, _ = _build(vessel)
+    assert set(g.subject_objects(OCXO.hasPart)) == {(M, STIFFENER)}
+
+
+def test_inherited_function_type():
+    vessel = make_rdf_vessel()
+    vessel.stiffeners["ST1"].function_type_inherited = True  # flag without a function type
+    g, warnings = _build(vessel)
+    assert (PLATE, OCXO.functionType, OCXF.DECK_Cargo_deck) in g
+    assert (PLATE, OCXO.functionTypeInherited, Literal(True)) in g
+    assert (STIFFENER, OCXO.functionType, None) not in g
+    assert (STIFFENER, OCXO.functionTypeInherited, None) not in g
+    assert warnings == []
+
+
+def test_aluminium_material_class():
+    vessel = make_rdf_vessel()
+    vessel.materials["M1"].material_type = "aluminium"
+    g, _ = _build(vessel)
+    assert set(g.objects(MATERIAL, RDF.type)) == {OCXO.Aluminium}
+
+
+@pytest.mark.parametrize("section_type", [None, "Mystery"])
+def test_section_without_known_type_is_a_plain_cross_section(section_type):
+    vessel = make_rdf_vessel()
+    vessel.sections["S1"].section_type = section_type
+    g, warnings = _build(vessel)
+    assert set(g.objects(SECTION, RDF.type)) == {OCXO.CrossSection}
+    assert warnings == []
+
+
+def test_non_finite_quantity_warns_and_writes_no_triple():
+    vessel = make_rdf_vessel()
+    vessel.plates["PL1"].thickness = Quantity(float("nan"), "Umm")
+    g, warnings = _build(vessel)
+    assert (PLATE, OCXO.thickness, None) not in g
+    assert warnings == ["non-finite value NaN on plate PL1"]
+
+
+def test_missing_and_empty_names_write_no_label():
+    vessel = make_rdf_vessel()
+    vessel.plates["PL1"].name = None
+    vessel.stiffeners["ST1"].name = ""
+    g, warnings = _build(vessel)
+    assert (PLATE, RDFS.label, None) not in g
+    assert (STIFFENER, RDFS.label, None) not in g
+    assert warnings == []
+
+
+def test_only_mapped_predicates_are_written():
+    g, _ = _build()
+    allowed = all_terms() | {RDF.type, RDFS.label}
+    assert set(g.predicates()) <= allowed
+
+
+def test_remaining_catalogue_properties():
+    def mm(value):
+        return Quantity(value, "Umm")
+
+    vessel = make_rdf_vessel()
+    vessel.materials["M2"] = IrMaterial(
+        id="M2",
+        ultimate_stress=Quantity(490.0, "UNOvermm2"),
+        youngs_modulus=Quantity(206000.0, "UNOvermm2"),
+        poisson_ratio=Quantity(0.3, "UDimless"),
+    )
+    for section in (
+        IrTubeSection(id="TUBE", diameter=mm(219.1), thickness=mm(8.0)),
+        IrTSection(id="TBAR", web_thickness=mm(10.0), flange_thickness=mm(15.0)),
+        IrBulbFlatSection(id="BULB", flange_width=mm(43.0)),
+        IrLSectionOvershootFlange(id="LOF", overshoot=mm(25.0)),
+        IrAngleSection(id="ANGLE", leg_length=mm(100.0), leg_thickness=mm(10.5)),
+    ):
+        vessel.sections[section.id] = section
+    g, warnings = _build(vessel)
+
+    def triples(local_id):
+        subject = URIRef(f"{MODEL}/id/{local_id}")
+        return {(p, o) for p, o in g.predicate_objects(subject) if p != OCXO.partOfModel}
+
+    assert triples("M2") == {
+        (RDF.type, OCXO.Material),
+        (OCXO.ultimateStress, dec("490000000")),
+        (OCXO.youngsModulus, dec("206000000000")),
+        (OCXO.poissonRatio, dec("0.300000")),
+    }
+    plain = (RDF.type, OCXO.CrossSection)
+    assert triples("TUBE") == {
+        plain,
+        (OCXO.diameter, dec("0.219100")),
+        (OCXO.wallThickness, dec("0.008000")),
+    }
+    assert triples("TBAR") == {
+        plain,
+        (OCXO.webThickness, dec("0.010000")),
+        (OCXO.flangeThickness, dec("0.015000")),
+    }
+    assert triples("BULB") == {plain, (OCXO.flangeWidth, dec("0.043000"))}
+    assert triples("LOF") == {plain, (OCXO.overshoot, dec("0.025000"))}
+    assert triples("ANGLE") == {
+        plain,
+        (OCXO.legLength, dec("0.100000")),
+        (OCXO.legThickness, dec("0.010500")),
+    }
     assert warnings == []
 
 
