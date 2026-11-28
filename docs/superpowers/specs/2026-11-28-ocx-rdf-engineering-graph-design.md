@@ -49,7 +49,7 @@ The proposal document itself is not edited.
 |---|---|
 | Packaging | New workspace member `ocx-rdf` → `ocx-integrity` → `ocx-model-core` |
 | RDF library | `rdflib` (Dataset with named graphs) |
-| Mapper | Generic engine driven by a data table; no per-kind code |
+| Mapper | Generic engine driven by a data table; per-kind code only for the vessel node and ref-plane axis |
 | Hash source | `--manifest FILE` or `--key FILE`; neither → no state nodes |
 | Facts | On the stable part IRI, inside a per-revision named graph |
 | Blank nodes | None anywhere in the output |
@@ -117,9 +117,12 @@ Rules:
 
 ## Mapping table
 
-`MAPPING` is a dict keyed by kind. Each entry names the `IrVessel`
+`MAPPING` is a tuple with one entry per kind. Each entry names the `IrVessel`
 collection, the ocxo class (or a class chosen from a field), and a list of
-field mappings:
+field mappings. Two things are not table-driven and are written by the
+engine directly: the vessel node (class and label), and the ref-plane
+`axis`, which comes from the coordinate system rather than from a field of
+the ref plane.
 
 ```python
 FieldMap(field="thickness", prop="thickness", kind=VALUE.QUANTITY)
@@ -151,7 +154,7 @@ Coverage:
 | stiffener | `ocxo:Stiffener` | label, functionType, hasMaterial, hasSection |
 | bracket | `ocxo:Bracket` | label, functionType, hasMaterial, thickness |
 | pillar | `ocxo:Pillar` | label, functionType, hasMaterial, hasSection |
-| edge_reinforcement | `ocxo:EdgeReinforcement` | label, hasMaterial, hasSection |
+| edge_reinforcement | `ocxo:EdgeReinforcement` | label, functionType, hasMaterial, hasSection |
 | seam | `ocxo:Seam` | label |
 | compartment | `ocxo:Compartment` | label, compartmentPurpose, boundedBy |
 | physical_space | `ocxo:PhysicalSpace` | label |
@@ -165,8 +168,10 @@ Additional rules:
 - `ocxo:hasPart` is declared as the super-property of `composedOf` and
   `stiffenedBy`; the mapper does not materialise it.
 - Children whose `ParentRef` is the vessel get `<model> ocxo:hasPart <part>`.
-- Exporter-declared mass properties map to `ocxo:dryWeight` on parts that
-  carry them. Centre of gravity is a coordinate and is not mapped.
+- The exporter-declared **moulded** dry weight maps to `ocxo:dryWeight` on
+  panels and parts that carry it (for 3.0/3.1 models the builder puts the
+  legacy dry weight there). The 3.2.0 physical dry weight and the centre of
+  gravity are not mapped.
 - `function_type_inherited` true → the `functionType` triple is still
   written (the IR holds the effective value) and `ocxo:functionTypeInherited
   true` is added.
