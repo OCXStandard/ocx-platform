@@ -265,8 +265,12 @@ wrapper over it.
 - `--key`: the manifest is rebuilt from the model, so every state is
   verified. `ocxi:verification "key"`.
 - `--manifest`: hashes cannot be recomputed without the key. The set of part
-  IDs in the model must equal the set in the manifest; otherwise
-  `ManifestMismatchError`, nothing written. `ocxi:verification "unverified"`.
+  IDs in the model must equal the set in the manifest, and each entry's
+  `kind` and `id_source` must equal the model's (these fields are not
+  verifiable from the file alone, so IRIs are always derived from the
+  model); otherwise `ManifestMismatchError`, nothing written. A manifest in
+  which two parts share a part hash is rejected as invalid.
+  `ocxi:verification "unverified"`.
   A different source file SHA-256 is a warning only, because re-serialization
   does not change the hashes.
 - Neither: `ocxi:verification "none"`, no integrity graph.
@@ -308,7 +312,7 @@ Turtle files.
 
 - Parse and build failures surface as core exceptions → exit 2.
 - Key and manifest errors surface as `ocx_integrity` exceptions → exit 2.
-- `ManifestMismatchError` lists up to 20 missing and 20 extra part IDs → exit 1.
+- `ManifestMismatchError` lists up to 20 missing, 20 extra and 20 altered part IDs → exit 1.
 - Output write failure → exit 3; no partial file is left behind.
 - Warnings never fail the conversion; they are logged with `loguru` and
   written to the meta graph.
