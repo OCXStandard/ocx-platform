@@ -1,0 +1,547 @@
+@prefix ocxf: <https://w3id.org/ocx/function#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+ocxf:BRACKET_End_bracket a skos:Concept ;
+    skos:broader ocxf:BRACKET ;
+    skos:definition "A bracket attached to the end of stiffener." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "BRACKET: End bracket" .
+
+ocxf:BRACKET_Tripping a skos:Concept ;
+    skos:broader ocxf:BRACKET ;
+    skos:definition "A bracket used to support a load bearing element in between primary supporting members." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "BRACKET: Tripping" .
+
+ocxf:CASING_Engine_room a skos:Concept ;
+    skos:broader ocxf:CASING ;
+    skos:definition "Casing is the covering or bulkhead protection." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "CASING: Engine room" .
+
+ocxf:DECK_Accommodation_deck a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Deck Structure is the deck plating with stiffeners, girders and supporting pillars." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Accommodation deck" .
+
+ocxf:DECK_Cargo_deck a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Deck Structure is the deck plating with stiffeners, girders and supporting pillars." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Cargo deck" .
+
+ocxf:DECK_Cross_deck a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Cross Deck is the area between cargo hatches." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Cross deck" .
+
+ocxf:DECK_Cross_ties a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Cross Ties are used to support the longitudinal bulkheads of oil tankers against hydrostatic and hydrodynamic loads." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Cross ties" .
+
+ocxf:DECK_Floor a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Floor is a bottom transverse member." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Floor" .
+
+ocxf:DECK_Forecastle_deck a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Forecastle deck is a deck attached to the short superstructure situated at the bow." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Forecastle deck" .
+
+ocxf:DECK_Freeboard_deck a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Free board deck is the first deck above the waterline." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Freeboard deck" .
+
+ocxf:DECK_Girder a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Deck Structure is the deck plating with primary girder members." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Girder" .
+
+ocxf:DECK_Inner_bottom_deck a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Deck Structure is the deck plating with stiffeners, girders and supporting pillars." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Inner bottom deck" .
+
+ocxf:DECK_Platform_deck a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Deck Structure is the deck plating with stiffeners, girders and supporting pillars." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Platform deck" .
+
+ocxf:DECK_Poop_deck a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Poop Deck is the first deck above the shelter deck at aft end of a ship." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Poop deck" .
+
+ocxf:DECK_Strength_deck a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Strength Deck is normally the uppermost continuous deck. After special consideration of its effectiveness, another deck may be defined as strength deck." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Strength deck" .
+
+ocxf:DECK_Superstructure_deck a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Superstructure is a decked structure on the free-board deck extending for at least 92% of the breadth of the ship." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Superstructure deck" .
+
+ocxf:DECK_Trunk_deck a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Deck Structure is the deck plating with stiffeners, girders and supporting pillars." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Trunk deck" .
+
+ocxf:DECK_Tween_deck a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Tween Decks is an abbreviation of between decks, placed between the upper deck and the tank top in the cargo holds." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Tween deck" .
+
+ocxf:DECK_Weather_deck a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Weather deck is normally the uppermost complete deck exposed to weather and sea, which has permanent means of closing all exposed openings." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Weather deck" .
+
+ocxf:DECK_Wheelhouse_deck a skos:Concept ;
+    skos:broader ocxf:DECK ;
+    skos:definition "Deck House is a structure on the free-board or superstructure deck not extending from side to side of the ship." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK: Wheelhouse deck" .
+
+ocxf:FOUNDATION_Engine a skos:Concept ;
+    skos:broader ocxf:FOUNDATION ;
+    skos:definition "Engine foundation including foundation top plate ." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "FOUNDATION: Engine" .
+
+ocxf:HATCHWAY_COAMING_End_coaming a skos:Concept ;
+    skos:broader ocxf:HATCHWAY_COAMING ;
+    skos:definition "Hatch Coming is the vertical plating built around the hatchways to prevent water from entering the hold and to serve as a framework for the hatch covers." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "HATCHWAY_COAMING: End coaming" .
+
+ocxf:HATCHWAY_COAMING_Side_coaming a skos:Concept ;
+    skos:broader ocxf:HATCHWAY_COAMING ;
+    skos:definition "Hatch Coming is the vertical plating built around the hatchways to prevent water from entering the hold and to serve as a framework for the hatch covers." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "HATCHWAY_COAMING: Side coaming" .
+
+ocxf:HATCH_COVER_Hatch_top a skos:Concept ;
+    skos:broader ocxf:HATCH_COVER ;
+    skos:definition "Hatch Covers are wooden or steel covers fitted over a hatchway to prevent the ingress of water into the ship s hold and may also be the supporting structure for deck cargo." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "HATCH_COVER: Hatch top" .
+
+ocxf:LONGITUDINAL_Bulkhead a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Bulkhead Structure longitudinal bulkhead plating with stiffeners and girders." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Bulkhead" .
+
+ocxf:LONGITUDINAL_Centerline_bulkhead a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Bulkhead Structure longitudinal bulkhead plating with stiffeners and girders." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Centerline bulkhead" .
+
+ocxf:LONGITUDINAL_Centerline_girder a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Girder is a collective term for primary supporting structural members." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Centerline girder" .
+
+ocxf:LONGITUDINAL_Centerline_side_girder a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Girder is a collective term for primary supporting structural members." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Centerline side girder" .
+
+ocxf:LONGITUDINAL_Double_bottom a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Double Bottom Structure is the shell plating with stiffeners below the top of the inner bottom and other elements below and including the inner bottom plating." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Double bottom" .
+
+ocxf:LONGITUDINAL_Girder a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Girder is a collective term for primary supporting structural members." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Girder" .
+
+ocxf:LONGITUDINAL_Hopper_side_lower a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Hopper Side Tanks are tanks used for ballast or for stability when carrying certain cargoes in bulk carriers. Also referred to as upper wing ballast tanks." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Hopper side lower" .
+
+ocxf:LONGITUDINAL_Hopper_side_upper a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Hopper Side Tanks are tanks used for ballast or for stability when carrying certain cargoes in bulk carriers. Also referred to as lower wing ballast tanks. ." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Hopper side upper" .
+
+ocxf:LONGITUDINAL_Inner_bottom a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Longitudinal stiffening system in inner bottom." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Inner bottom" .
+
+ocxf:LONGITUDINAL_Lower_stool a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Stool is a structure supporting cargo hold and tank bulkheads." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Lower stool" .
+
+ocxf:LONGITUDINAL_Lower_stool_bottom_plate a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Stool is a structure supporting cargo hold and tank bulkheads." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Lower stool bottom plate" .
+
+ocxf:LONGITUDINAL_Lower_stool_top_plate a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Stool is a structure supporting cargo hold and tank bulkheads." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Lower stool top plate" .
+
+ocxf:LONGITUDINAL_Side_girder a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Longitudinal stiffening system." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Side girder" .
+
+ocxf:LONGITUDINAL_Side_stringer a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Longitudinal (flat) stiffening system at side." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Side stringer" .
+
+ocxf:LONGITUDINAL_Skeg a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Narrow vertical part added to the hull in the stern." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Skeg" .
+
+ocxf:LONGITUDINAL_Stringer a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Longitudinal (flat) stiffening system." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Stringer" .
+
+ocxf:LONGITUDINAL_Top_tank a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "A top tank used for ballast or for stability typically used in container vessels." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Top tank" .
+
+ocxf:LONGITUDINAL_Upper_stool a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Supporting structure for transverse bulkhead." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Upper stool" .
+
+ocxf:LONGITUDINAL_Wash_bulkhead a skos:Concept ;
+    skos:broader ocxf:LONGITUDINAL ;
+    skos:definition "Wash Bulkhead is a perforated or partial bulkhead in a tank." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL: Wash bulkhead" .
+
+ocxf:PLATING_Gusset a skos:Concept ;
+    skos:broader ocxf:PLATING ;
+    skos:definition "Gusset is a triangular plate, usually fitted to distribute forces at a strength connection between two structural members." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "PLATING: Gusset" .
+
+ocxf:PLATING_Lug a skos:Concept ;
+    skos:broader ocxf:PLATING ;
+    skos:definition "A lug or collar plate used to support a stiffener penetrating a primary supporting member." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "PLATING: Lug" .
+
+ocxf:PLATING_Shedder a skos:Concept ;
+    skos:broader ocxf:PLATING ;
+    skos:definition "Shedder Plates are slanted plates fitted in dry cargo holds to prevent undesired pockets of cargo. The term is also commonly applied to slanted plates that are fitted to improve the structural stability of corrugated bulkheads and framing members.." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "PLATING: Shedder" .
+
+ocxf:SHEER_STRAKE a skos:Concept ;
+    skos:definition "Sheer strake is the top strake of a ships side shell plating." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "SHEER_STRAKE" .
+
+ocxf:SHELL_Bilge_keel a skos:Concept ;
+    skos:broader ocxf:SHELL ;
+    skos:definition "Bilge Keel is a piece of plate set perpendicular to a ship’s shell along her bilges for about one third her length to reduce rolling.." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "SHELL: Bilge keel" .
+
+ocxf:SHELL_Bilge_strake a skos:Concept ;
+    skos:broader ocxf:SHELL ;
+    skos:definition "Bilge strake is the strake at the turn of bilge extending outward to a point where the side rises vertically." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "SHELL: Bilge strake" .
+
+ocxf:SHELL_Bottom_shell a skos:Concept ;
+    skos:broader ocxf:SHELL ;
+    skos:definition "The watertight shell plating of the bottom of the hull." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "SHELL: Bottom shell" .
+
+ocxf:SHELL_Bulwark_shell a skos:Concept ;
+    skos:broader ocxf:SHELL ;
+    skos:definition "Bulwark is the vertical plating immediately above the upper edge of the ship’s side surrounding the exposed deck(s)." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "SHELL: Bulwark shell" .
+
+ocxf:SHELL_Inner_bottom_shell a skos:Concept ;
+    skos:broader ocxf:SHELL ;
+    skos:definition "The watertight shell plating of the hull inner bottom." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "SHELL: Inner bottom shell" .
+
+ocxf:SHELL_Inner_side_shell a skos:Concept ;
+    skos:broader ocxf:SHELL ;
+    skos:definition "The watertight shell plating located at the inners side of the hull." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "SHELL: Inner side shell" .
+
+ocxf:SHELL_Superstructure_side a skos:Concept ;
+    skos:broader ocxf:SHELL ;
+    skos:definition "The watertight shell plating at the superstructure side." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "SHELL: Superstructure side" .
+
+ocxf:SUPERSTRUCTURE_Deckhouse_aft a skos:Concept ;
+    skos:broader ocxf:SUPERSTRUCTURE ;
+    skos:definition "Superstructure/Wheelhouse aft." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "SUPERSTRUCTURE: Deckhouse aft" .
+
+ocxf:SUPERSTRUCTURE_Deckhouse_front a skos:Concept ;
+    skos:broader ocxf:SUPERSTRUCTURE ;
+    skos:definition "Superstructure/Wheelhouse front." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "SUPERSTRUCTURE: Deckhouse front" .
+
+ocxf:SUPERSTRUCTURE_Deckhouse_side a skos:Concept ;
+    skos:broader ocxf:SUPERSTRUCTURE ;
+    skos:definition "Superstructure/Wheelhouse side." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "SUPERSTRUCTURE: Deckhouse side" .
+
+ocxf:SUPERSTRUCTURE_Deckhouse_top a skos:Concept ;
+    skos:broader ocxf:SUPERSTRUCTURE ;
+    skos:definition "Superstructure/Wheelhouse top." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "SUPERSTRUCTURE: Deckhouse top" .
+
+ocxf:SUPERSTRUCTURE_Side a skos:Concept ;
+    skos:broader ocxf:SUPERSTRUCTURE ;
+    skos:definition "Superstructure/Wheelhouse side." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "SUPERSTRUCTURE: Side" .
+
+ocxf:TRANSVERSAL a skos:Concept ;
+    skos:definition "Transverse stiffening system." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "TRANSVERSAL" .
+
+ocxf:TRANSVERSAL_BULKHEAD_Accommodation a skos:Concept ;
+    skos:broader ocxf:TRANSVERSAL_BULKHEAD ;
+    skos:definition "Bulkhead transverse stiffening system in the accommodation area." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "TRANSVERSAL_BULKHEAD: Accommodation" .
+
+ocxf:TRANSVERSAL_BULKHEAD_Aft_peak a skos:Concept ;
+    skos:broader ocxf:TRANSVERSAL_BULKHEAD ;
+    skos:definition "Bulkhead transverse stiffening system at aft peak." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "TRANSVERSAL_BULKHEAD: Aft peak" .
+
+ocxf:TRANSVERSAL_BULKHEAD_Collision a skos:Concept ;
+    skos:broader ocxf:TRANSVERSAL_BULKHEAD ;
+    skos:definition "Transverse stiffening system in the collision bulkhead." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "TRANSVERSAL_BULKHEAD: Collision" .
+
+ocxf:TRANSVERSAL_BULKHEAD_Corrugated a skos:Concept ;
+    skos:broader ocxf:TRANSVERSAL_BULKHEAD ;
+    skos:definition "Transverse stiffening system in the form of plate corrugations." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "TRANSVERSAL_BULKHEAD: Corrugated" .
+
+ocxf:TRANSVERSAL_BULKHEAD_Lower_stool a skos:Concept ;
+    skos:broader ocxf:TRANSVERSAL_BULKHEAD ;
+    skos:definition "The lower stool supporting structure of the transverse cargo hold and tank bulkheads." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "TRANSVERSAL_BULKHEAD: Lower stool" .
+
+ocxf:TRANSVERSAL_BULKHEAD_Partial a skos:Concept ;
+    skos:broader ocxf:TRANSVERSAL_BULKHEAD ;
+    skos:definition "A partial transverse bulkhead stiffening system." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "TRANSVERSAL_BULKHEAD: Partial" .
+
+ocxf:TRANSVERSAL_BULKHEAD_Upper_stool a skos:Concept ;
+    skos:broader ocxf:TRANSVERSAL_BULKHEAD ;
+    skos:definition "The upper stool supporting structure of the transverse cargo hold and tank bulkheads." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "TRANSVERSAL_BULKHEAD: Upper stool" .
+
+ocxf:TRANSVERSAL_BULKHEAD_Wash a skos:Concept ;
+    skos:broader ocxf:TRANSVERSAL_BULKHEAD ;
+    skos:definition "Wash Bulkhead is a perforated or partial bulkhead in a tank." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "TRANSVERSAL_BULKHEAD: Wash" .
+
+ocxf:UNDEFINED_Miscellaneous a skos:Concept ;
+    skos:broader ocxf:UNDEFINED ;
+    skos:definition "Undefined structure function." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "UNDEFINED: Miscellaneous" .
+
+ocxf:VERTICAL a skos:Concept ;
+    skos:definition "A vertical stiffening system." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "VERTICAL" .
+
+ocxf:WEB_FRAME_Bilge a skos:Concept ;
+    skos:broader ocxf:WEB_FRAME ;
+    skos:definition "A transverse stiffening system in the bilge area." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "WEB_FRAME: Bilge" .
+
+ocxf:WEB_FRAME_Deck_transverse_frame a skos:Concept ;
+    skos:broader ocxf:WEB_FRAME ;
+    skos:definition "A transverse stiffening system of a deck." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "WEB_FRAME: Deck transverse frame" .
+
+ocxf:WEB_FRAME_Floor_frame a skos:Concept ;
+    skos:broader ocxf:WEB_FRAME ;
+    skos:definition "A transverse stiffening system of a floor." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "WEB_FRAME: Floor frame" .
+
+ocxf:WEB_FRAME_General_web_frame a skos:Concept ;
+    skos:broader ocxf:WEB_FRAME ;
+    skos:definition "A transverse stiffening system." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "WEB_FRAME: General web-frame" .
+
+ocxf:WEB_FRAME_Horizontal a skos:Concept ;
+    skos:broader ocxf:WEB_FRAME ;
+    skos:definition "A transverse stiffening system." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "WEB_FRAME: Horizontal" .
+
+ocxf:WEB_FRAME_Main_frame a skos:Concept ;
+    skos:broader ocxf:WEB_FRAME ;
+    skos:definition "A transverse stiffening system representing the main frame of the vessel." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "WEB_FRAME: Main frame" .
+
+ocxf:WEB_FRAME_Side a skos:Concept ;
+    skos:broader ocxf:WEB_FRAME ;
+    skos:definition "A transverse stiffening system." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "WEB_FRAME: Side" .
+
+ocxf:WEB_FRAME_Topside_tank a skos:Concept ;
+    skos:broader ocxf:WEB_FRAME ;
+    skos:definition "A transverse stiffening system." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "WEB_FRAME: Topside tank" .
+
+ocxf:WEB_FRAME_Tween_deck_frame a skos:Concept ;
+    skos:broader ocxf:WEB_FRAME ;
+    skos:definition "Tween Decks is an abbreviation of between decks, placed between the upper deck and the tank top in the cargo holds." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "WEB_FRAME: Tween deck frame" .
+
+ocxf:WEB_FRAME_Vertical a skos:Concept ;
+    skos:broader ocxf:WEB_FRAME ;
+    skos:definition "A transverse stiffening system part of a vertical structure." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "WEB_FRAME: Vertical" .
+
+ocxf:CASING a skos:Concept ;
+    skos:definition "Casing is the covering or bulkhead around or about any space for protection." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "CASING" .
+
+ocxf:FOUNDATION a skos:Concept ;
+    skos:definition "Supporting foundation structure ." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "FOUNDATION" .
+
+ocxf:HATCH_COVER a skos:Concept ;
+    skos:definition "Hatch Covers are wooden or steel covers fitted over a hatchway to prevent the ingress of water into the ship s hold and may also be the supporting structure for deck cargo." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "HATCH_COVER" .
+
+ocxf:UNDEFINED a skos:Concept ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "UNDEFINED" .
+
+ocxf:BRACKET a skos:Concept ;
+    skos:definition "A supporting plate." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "BRACKET" .
+
+ocxf:HATCHWAY_COAMING a skos:Concept ;
+    skos:definition "Hatch Coming is the vertical plating built around the hatchways to prevent water from entering the hold and to serve as a framework for the hatch covers." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "HATCHWAY_COAMING" .
+
+ocxf:PLATING a skos:Concept ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "PLATING" .
+
+ocxf:SUPERSTRUCTURE a skos:Concept ;
+    skos:definition "Superstructure is a decked structure on the free-board deck extending for at least 92% of the breadth of the ship. Often named deck-house or wheelhouse." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "SUPERSTRUCTURE" .
+
+ocxf:SHELL a skos:Concept ;
+    skos:definition "The watertight shell plating of the hull." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "SHELL" .
+
+ocxf:TRANSVERSAL_BULKHEAD a skos:Concept ;
+    skos:definition "Bulkhead transverse stiffening system." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "TRANSVERSAL_BULKHEAD" .
+
+ocxf:WEB_FRAME a skos:Concept ;
+    skos:definition "A transverse stiffening system." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "WEB_FRAME" .
+
+ocxf:DECK a skos:Concept ;
+    skos:definition "Deck Structure is the deck plating with stiffeners, girders and supporting pillars." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "DECK" .
+
+ocxf:LONGITUDINAL a skos:Concept ;
+    skos:definition "Longitudinal stiffening system." ;
+    skos:inScheme ocxf:FunctionTypes ;
+    skos:prefLabel "LONGITUDINAL" .
+
+ocxf:FunctionTypes a skos:ConceptScheme ;
+    rdfs:label "OCX function types" .
+
