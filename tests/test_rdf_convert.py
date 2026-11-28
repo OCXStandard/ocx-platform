@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+import copy
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
-from ocx_integrity import build_manifest
+from ocx_integrity import DuplicatePartIdError, Manifest, build_manifest
 from ocx_rdf import convert_vessel, format_for, write_dataset
 from ocx_rdf.errors import ManifestMismatchError
 from ocx_rdf.namespaces import OCXI, OCXO
@@ -29,10 +30,21 @@ def _graphs(result):
     )
 
 
-def test_without_manifest_there_is_no_integrity_graph():
-    result = convert_vessel(make_rdf_vessel(), source=SOURCE, now=NOW)
-    names = {graph.identifier for graph in result.dataset.graphs()}
-    assert URIRef(f"{result.revision}/integrity") not in names
+def _filled(dataset):
+    """Identifiers of the graphs that hold triples (the default graph included)."""
+    return {graph.identifier for graph in dataset.graphs() if len(graph)}
+
+
+def _quads(dataset):
+    return set(dataset.quads((None, None, None, None)))
+
+
+@pytest.mark.parametrize("verified", [False, True])
+def test_without_manifest_there_is_no_integrity_graph(verified):
+    result = convert_vessel(make_rdf_vessel(), source=SOURCE, verified=verified, now=NOW)
+    rev = result.revision
+    assert _filled(result.dataset) == {URIRef(f"{rev}/eng"), URIRef(f"{rev}/meta")}
+    assert len(result.dataset.default_graph) == 0
     eng, integrity, meta = _graphs(result)
     assert result.revision == URIRef(f"{MODEL}/rev/file-" + "ab" * 32)
     assert len(eng) > 0
@@ -46,6 +58,13 @@ def test_with_verified_manifest():
     vessel = make_rdf_vessel()
     manifest = build_manifest(vessel, KEY)
     result = convert_vessel(vessel, source=SOURCE, manifest=manifest, verified=True, now=NOW)
+    rev = result.revision
+    assert _filled(result.dataset) == {
+        URIRef(f"{rev}/eng"),
+        URIRef(f"{rev}/integrity"),
+        URIRef(f"{rev}/meta"),
+    }
+    assert len(result.dataset.default_graph) == 0
     eng, integrity, meta = _graphs(result)
     assert result.revision == URIRef(f"{MODEL}/rev/{manifest.root}")
     assert len(set(integrity.subjects(RDF.type, OCXI.PartState))) == 6
@@ -73,7 +92,30 @@ def test_unverified_manifest_is_marked_and_source_drift_warns():
     assert (activity, OCXI.verification, Literal("unverified")) in meta
     drift = "source file SHA-256 differs from the manifest's; hashes were not re-verified"
     assert drift in result.warnings
-    assert (activity, OCXO.warning, Literal(drift)) in meta
+    assert len(result.warnings) >= 3
+    assert set(meta.objects(activity, OCXO.warning)) == {Literal(w) for w in result.warnings}
+
+
+def test_unverified_manifest_with_the_same_source_does_not_warn_of_drift():
+    vessel = make_rdf_vessel()
+    manifest = build_manifest(vessel, KEY, source=SOURCE)
+    result = convert_vessel(vessel, source=SOURCE, manifest=manifest, now=NOW)
+    assert not any("SHA-256" in w for w in result.warnings)
+
+
+@pytest.mark.parametrize(
+    "now",
+    [
+        datetime(2026, 11, 28, 13, 0, 0, tzinfo=timezone(timedelta(hours=1))),
+        datetime(2026, 11, 28, 12, 0, 0),
+    ],
+    ids=["plus-one-hour", "naive"],
+)
+def test_end_time_is_the_utc_instant(now):
+    result = convert_vessel(make_rdf_vessel(), source=SOURCE, now=now)
+    meta = result.dataset.graph(URIRef(f"{result.revision}/meta"))
+    ended = Literal("2026-11-28T12:00:00Z", datatype=XSD.dateTime)
+    assert set(meta.objects(None, PROV.endedAtTime)) == {ended}
 
 
 def test_warnings_are_sorted_unique_and_include_iri_summary():
@@ -91,6 +133,24 @@ def test_manifest_mismatch_raises():
     vessel.panels["P1"].limited_by.clear()
     with pytest.raises(ManifestMismatchError):
         convert_vessel(vessel, source=SOURCE, manifest=manifest, now=NOW)
+
+
+def test_altered_manifest_kind_raises():
+    vessel = make_rdf_vessel()
+    data = build_manifest(vessel, KEY).to_dict()
+    data["parts"]["SE1"]["kind"] = "plate"
+    with pytest.raises(ManifestMismatchError) as info:
+        convert_vessel(vessel, source=SOURCE, manifest=Manifest.from_dict(data), now=NOW)
+    assert info.value.altered == ["SE1"]
+
+
+def test_duplicate_part_ids_raise_without_a_manifest():
+    vessel = make_rdf_vessel()
+    twin = copy.copy(vessel.plates["PL1"])
+    twin.id = "PL2"  # same GUID as PL1
+    vessel.plates["PL2"] = twin
+    with pytest.raises(DuplicatePartIdError):
+        convert_vessel(vessel, source=SOURCE, now=NOW)
 
 
 def test_dataset_has_no_blank_nodes():
@@ -121,10 +181,26 @@ def test_write_dataset_round_trips(tmp_path, fmt, name):
     write_dataset(result.dataset, path, fmt)
     loaded = Dataset()
     loaded.parse(data=path.read_text(encoding="utf-8"), format=fmt)
-    for original in _graphs(result):
-        assert len(loaded.graph(original.identifier)) == len(original)
+    assert len(_quads(result.dataset)) == 130
+    assert _quads(loaded) == _quads(result.dataset)
     assert not (tmp_path / (name + ".tmp")).exists()
     assert b"\r" not in path.read_bytes()
+
+
+def test_trig_keeps_the_exact_lexical_form_of_typed_literals(tmp_path):
+    vessel = make_rdf_vessel()
+    result = convert_vessel(
+        vessel, source=SOURCE, manifest=build_manifest(vessel, KEY), verified=True, now=NOW
+    )
+    path = tmp_path / "out.trig"
+    write_dataset(result.dataset, path, "trig")
+    text = path.read_text(encoding="utf-8")
+    assert 'ocxo:yieldStress "355000000"^^xsd:decimal' in text
+    assert "355000000.0" not in text
+    assert 'ocxo:thickness "0.012000"^^xsd:decimal' in text
+    assert 'ocxi:partCount "6"^^xsd:integer' in text
+    assert 'ocxo:functionTypeInherited "true"^^xsd:boolean' in text
+    assert "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> ." in text
 
 
 def test_nquads_lines_are_sorted(tmp_path):
@@ -146,3 +222,14 @@ def test_write_dataset_leaves_no_partial_file(tmp_path):
     with pytest.raises(OSError):
         write_dataset(result.dataset, target, "trig")
     assert not target.exists()
+
+
+def test_write_dataset_removes_the_temp_file_when_the_replace_fails(tmp_path):
+    result = convert_vessel(make_rdf_vessel(), source=SOURCE, now=NOW)
+    target = tmp_path / "out.trig"
+    target.mkdir()
+    (target / "keep.txt").write_text("keep", encoding="utf-8")
+    with pytest.raises(OSError):
+        write_dataset(result.dataset, target, "trig")
+    assert list(tmp_path.glob("*.tmp")) == []
+    assert [child.name for child in target.iterdir()] == ["keep.txt"]

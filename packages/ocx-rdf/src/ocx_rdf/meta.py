@@ -26,7 +26,10 @@ def add_meta(
     """Describe the conversion. ``verification`` is "key", "unverified" or "none"."""
     activity = URIRef(f"{revision}/conversion")
     entity = URIRef(f"{revision}/source")
-    ended = (now or datetime.now(UTC)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    moment = now or datetime.now(UTC)
+    if moment.tzinfo is not None:  # a naive ``now`` is taken as UTC
+        moment = moment.astimezone(UTC)
+    ended = moment.strftime("%Y-%m-%dT%H:%M:%SZ")
     graph.add((activity, RDF.type, PROV.Activity))
     graph.add((activity, PROV.used, entity))
     for graph_iri in generated:
