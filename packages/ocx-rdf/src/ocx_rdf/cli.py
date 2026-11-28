@@ -25,7 +25,8 @@ ONTOLOGY_FILES = ("ocxo.ttl", "ocxf.ttl", "ocxi.ttl")
 
 def configure_logging(level: str = "INFO") -> None:
     logger.remove()
-    logger.add(sys.stderr, level=level)
+    # diagnose=False: tracebacks must not print local values — the yard key may be among them.
+    logger.add(sys.stderr, level=level, diagnose=False)
 
 
 def _load_vessel(model: Path):

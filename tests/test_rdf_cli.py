@@ -86,11 +86,11 @@ ENTRYPOINT = (
 )
 
 
-def _entrypoint(*args, patch="", encoding="utf-8"):
+def _entrypoint(*args, patch="", encoding="utf-8", extra_env=None):
     """Run the real console entrypoint in a subprocess (synthetic vessel)."""
     return subprocess.run(
         [sys.executable, "-c", ENTRYPOINT.format(patch=patch), *(str(a) for a in args)],
-        env={**os.environ, "PYTHONIOENCODING": encoding, KEY_ENV: ""},
+        env={**os.environ, "PYTHONIOENCODING": encoding, KEY_ENV: "", **(extra_env or {})},
         cwd=REPO_ROOT,
         capture_output=True,
         check=False,
@@ -243,6 +243,30 @@ def test_unexpected_error_exits_2_with_a_traceback(env):
     assert done.returncode == 2, stderr
     assert "Unexpected error" in stderr
     assert "Traceback (most recent call last)" in stderr and "TypeError: boom" in stderr
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("use_env", [False, True])
+def test_unexpected_error_traceback_does_not_print_the_key(env, use_env):
+    out = env.tmp / "out.trig"
+    patch = (
+        "import ocx_integrity.manifest as m; "
+        "m.derive_salt = lambda key, part_id, aspect: (_ for _ in ()).throw(TypeError('boom')); "
+    )
+    args = ("convert", env.model, "-o", out)
+    if use_env:
+        done = _entrypoint(*args, patch=patch, extra_env={KEY_ENV: KEY.hex()})
+    else:
+        done = _entrypoint(*args, "--key", env.key, patch=patch)
+    stderr = done.stderr.decode("utf-8", "replace")
+    assert done.returncode == 2, stderr
+    assert "Unexpected error" in stderr
+    assert "Traceback (most recent call last)" in stderr and "TypeError: boom" in stderr
+    assert "build_manifest" in stderr
+    secrets = (KEY.hex(), repr(KEY), repr(KEY[:8])[2:-1])
+    for text in (stderr, done.stdout.decode("utf-8", "replace")):
+        assert not [secret for secret in secrets if secret in text]
+        assert KEY.hex() not in text.lower()
     assert not out.exists()
 
 
