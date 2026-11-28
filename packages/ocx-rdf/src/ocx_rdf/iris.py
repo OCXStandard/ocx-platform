@@ -62,7 +62,7 @@ class IriPolicy:
         out = []
         if self._without_guid:
             out.append(
-                f"{len(self._without_guid)} part(s) have no GUID; "
+                f"{len(self._without_guid)} object(s) have no GUID; "
                 "their IRIs are not stable across exports"
             )
         if self._invalid_guid:

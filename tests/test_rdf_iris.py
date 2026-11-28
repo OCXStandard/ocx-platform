@@ -27,7 +27,7 @@ def test_part_without_guid_is_model_local_and_reported():
     policy = IriPolicy("V1")
     assert policy.part("ST 1", "xml_id") == URIRef(f"{MODEL}/id/ST%201")
     assert policy.warnings() == [
-        "1 part(s) have no GUID; their IRIs are not stable across exports"
+        "1 object(s) have no GUID; their IRIs are not stable across exports"
     ]
 
 

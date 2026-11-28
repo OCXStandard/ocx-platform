@@ -42,6 +42,21 @@ def _fail(code: int, message: str, *args: Any) -> typer.Exit:
     return typer.Exit(code=code)
 
 
+def _key(path: Path | None) -> bytes:
+    try:
+        return load_key(path)
+    except IntegrityError as exc:
+        raise _fail(2, "Bad key: {}", exc) from exc
+
+
+def _echo(message: str) -> None:
+    """Print to stdout; never fail on text the console encoding cannot represent."""
+    try:
+        typer.echo(message)
+    except UnicodeEncodeError:
+        typer.echo(message.encode("ascii", "backslashreplace").decode())
+
+
 @app.command()
 def convert(
     model: Path = typer.Argument(
@@ -73,25 +88,30 @@ def convert(
         raise typer.BadParameter(str(exc), param_hint="--format") from exc
 
     manifest: Manifest | None = None
-    verified = False
+    key_bytes: bytes | None = None
     if manifest_file is not None:
         try:
             manifest = load_manifest(manifest_file)
         except (OSError, IntegrityError) as exc:
             raise _fail(2, "Cannot load {}: {}", manifest_file, exc) from exc
+    elif key is not None or os.environ.get(KEY_ENV):
+        key_bytes = _key(key)
 
     try:
         vessel = _load_vessel(model)
     except Exception as exc:  # noqa: BLE001 — any parse/build failure is exit 2
         raise _fail(2, "Cannot parse/build {}: {}", model, exc) from exc
-    source = source_info(model, vessel.schema_version)
+    try:
+        source = source_info(model, vessel.schema_version)
+    except OSError as exc:
+        raise _fail(2, "Cannot read {}: {}", model, exc) from exc
 
-    if manifest is None and (key is not None or os.environ.get(KEY_ENV)):
+    verified = key_bytes is not None
+    if key_bytes is not None:
         try:
-            manifest = build_manifest(vessel, load_key(key), source=source)
+            manifest = build_manifest(vessel, key_bytes, source=source)
         except IntegrityError as exc:
             raise _fail(2, "Cannot hash {}: {}", model, exc) from exc
-        verified = True
 
     try:
         result = convert_vessel(vessel, source=source, manifest=manifest, verified=verified)
@@ -107,7 +127,7 @@ def convert(
     except OSError as exc:
         raise _fail(3, "Cannot write {}: {}", output, exc) from exc
     triples = sum(len(graph) for graph in result.dataset.graphs())
-    typer.echo(
+    _echo(
         f"RDF written to {output}: revision {result.revision}, "
         f"{triples} triples, {len(result.warnings)} warnings"
     )
@@ -126,9 +146,13 @@ def ontology(
             (output / name).write_bytes((files("ocx_rdf.ontology") / name).read_bytes())
     except OSError as exc:
         raise _fail(3, "Cannot write to {}: {}", output, exc) from exc
-    typer.echo(f"Ontology written to {output}: {', '.join(ONTOLOGY_FILES)}")
+    _echo(f"Ontology written to {output}: {', '.join(ONTOLOGY_FILES)}")
 
 
 def entrypoint() -> None:
     configure_logging()
-    app()
+    try:
+        app()
+    except Exception:  # noqa: BLE001 — exit 1 means "model does not match the manifest"
+        logger.exception("Unexpected error")
+        sys.exit(2)
