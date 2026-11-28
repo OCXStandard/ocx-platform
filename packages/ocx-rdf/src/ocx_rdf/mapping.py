@@ -38,6 +38,7 @@ class KindMap:
     fields: tuple[FieldMap, ...]
     class_field: str | None = None  # IR attribute selecting a more specific class
     classes: Mapping[str, URIRef] = field(default_factory=dict)
+    vessel_child: bool = False  # always owned by the vessel; the IR has no ParentRef
 
     def class_for(self, obj: Any) -> URIRef:
         if self.class_field is None:
@@ -92,6 +93,7 @@ MAPPING: tuple[KindMap, ...] = (
             _ref("limited_by", OCXO.limitedBy, _PART_LIMITS),
             _DRY_WEIGHT,
         ),
+        vessel_child=True,
     ),
     KindMap(
         "plate",

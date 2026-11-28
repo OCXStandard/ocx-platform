@@ -41,7 +41,7 @@ def _quantity_props() -> set[URIRef]:
 def _written_terms() -> dict[str, set[URIRef]]:
     """Every term the converter can write, by the kind of declaration it needs."""
     classes: set = set()
-    iri_props: set = {OCXO.hasPart}  # vessel → top-level part; not in the table or the fixture
+    iri_props: set = set()
     literal_props: set = {OCXI[f"{aspect}Hash"] for aspect in ASPECTS}
     for km in MAPPING:
         classes |= {km.cls, *km.classes.values()}

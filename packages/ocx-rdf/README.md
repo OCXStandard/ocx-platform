@@ -193,13 +193,23 @@ graph is written.
 per kind: panel, plate, stiffener, bracket, pillar, edge reinforcement, seam,
 compartment, physical space, material, section and reference plane. The
 engine (`ocx_rdf.engine`) walks it. Two things are written by engine code
-instead: the vessel node and the reference-plane `ocxo:axis`. Catalogue
+instead: the vessel node and the reference-plane `ocxo:axis`. Every panel
+is linked from the vessel with `<model> ocxo:hasPart <panel>` (the panel
+entry sets `vessel_child`), and so is any other part whose parent is the
+vessel. Parts owned by a panel are linked from the panel with
+`ocxo:composedOf` or `ocxo:stiffenedBy`, not from the vessel. Catalogue
 entries that the builder registers under both id and GUID are visited once
 (`ocx_rdf.engine.iter_objects`).
 
 A function-type value that is not in the `ocxf` vocabulary still maps by the
 naming rule (runs of non-alphanumeric characters become `_`), with a
 warning. An unresolved reference gives a warning and no triple.
+
+A mapping warning ends with the kind and the integrity part ID of the
+object it concerns (`… on plate e442e27e-d804-4dc1-b18e-8624addc0005`): the
+GUID as written in the model, else the XML id. This is the ID that
+`ocx-integrity` warnings and the manifest use, and the one the object's IRI
+is built from.
 
 The mapper has been exercised on real models of OCX 2.8.6, 3.0.0, 3.1.0 and
 3.2.0.

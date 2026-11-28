@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterator
 from typing import Any
 
 from ocx_integrity.quantize import Quantizer
+from ocx_integrity.records.common import part_id
 from ocx_model_core.model.ir import IrVessel, ParentKind, Quantity
 from rdflib import RDF, RDFS, Graph, Literal, URIRef
 from rdflib.namespace import XSD
@@ -61,12 +62,13 @@ class _Engine:
             graph.add((model, RDFS.label, Literal(self.vessel.name)))
         for km in MAPPING:
             for obj in iter_objects(self.vessel, km):
-                self._current = f"{km.kind} {obj.id}"
+                # The part ID, as in ocx-integrity warnings and the subject IRI.
+                self._current = f"{km.kind} {part_id(obj)[0]}"
                 subject = self.policy.for_obj(obj)
                 graph.add((subject, RDF.type, km.class_for(obj)))
                 graph.add((subject, OCXO.partOfModel, model))
                 parent = getattr(obj, "parent_ref", None)
-                if parent is not None and parent.kind == ParentKind.VESSEL:
+                if km.vessel_child or (parent is not None and parent.kind == ParentKind.VESSEL):
                     graph.add((model, OCXO.hasPart, subject))
                 for fm in km.fields:
                     for value in self._objects(obj, fm):

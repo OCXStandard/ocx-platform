@@ -33,6 +33,9 @@ MATERIAL = URIRef(f"{MODEL}/id/G-MAT-1")
 SECTION = URIRef(f"{MODEL}/id/S1")
 COMPARTMENT = URIRef(f"{MODEL}/id/G-COMP-1")
 REF_PLANE = URIRef(f"{MODEL}/id/FR10")
+# Warnings name the integrity part ID: the GUID as the IR stores it, else the XML id.
+PLATE_ID = PLATE_UUID.upper()
+PANEL_ID = PANEL_UUID
 
 
 def _build(vessel=None):
@@ -147,7 +150,21 @@ def test_unknown_unit_warns_and_writes_no_triple():
     vessel.plates["PL1"].thickness = Quantity(12.0, "Ufurlong")
     g, warnings = _build(vessel)
     assert (PLATE, OCXO.thickness, None) not in g
-    assert warnings == ["unknown unit 'Ufurlong' on plate PL1"]
+    assert warnings == [f"unknown unit 'Ufurlong' on plate {PLATE_ID}"]
+
+
+def test_warning_names_the_part_id_that_the_subject_iri_is_built_from():
+    vessel = make_rdf_vessel()
+    vessel.plates["PL1"].material_ref = Ref("NOPE")
+    vessel.materials["M1"].density = Quantity(1.0, "Ubad")
+    g, warnings = _build(vessel)
+    assert sorted(warnings) == [
+        "unknown unit 'Ubad' on material G-MAT-1",
+        f"unresolved reference 'NOPE' on plate {PLATE_ID}",
+    ]
+    assert not any("PL1" in w or "M1 " in w for w in warnings)
+    assert PLATE == URIRef(f"urn:uuid:{PLATE_ID.lower()}")
+    assert (PLATE, RDF.type, OCXO.Plate) in g
 
 
 def test_unknown_concepts_warn():
@@ -158,8 +175,8 @@ def test_unknown_concepts_warn():
     assert (PANEL, OCXO.functionType, OCXF.MADE_UP_Thing) in g
     assert (PANEL, OCXO.tightness, None) not in g
     assert sorted(warnings) == [
-        "function type 'MADE UP: Thing' is not in the ocxf vocabulary on panel P1",
-        "unknown tightness 'Leaky' on panel P1",
+        f"function type 'MADE UP: Thing' is not in the ocxf vocabulary on panel {PANEL_ID}",
+        f"unknown tightness 'Leaky' on panel {PANEL_ID}",
     ]
 
 
@@ -185,17 +202,21 @@ def test_unresolved_part_limit_warns_and_writes_no_triple():
     vessel.panels["P1"].limited_by.append(IrLimitedByRef("PanelRef", "NOPE"))
     g, warnings = _build(vessel)
     assert set(g.objects(PANEL, OCXO.limitedBy)) == {SEAM, STIFFENER}
-    assert warnings == ["unresolved reference 'NOPE' on panel P1"]
+    assert warnings == [f"unresolved reference 'NOPE' on panel {PANEL_ID}"]
 
 
 def test_has_part_only_for_parts_owned_by_the_vessel():
-    g, _ = _build()
-    assert (None, OCXO.hasPart, None) not in g
+    g, _ = _build()  # the plate and the stiffener belong to the panel
+    assert set(g.subject_objects(OCXO.hasPart)) == {(M, PANEL)}
 
     vessel = make_rdf_vessel()
     vessel.stiffeners["ST1"].parent_ref = ParentRef(ParentKind.VESSEL, "V1")
     g, _ = _build(vessel)
-    assert set(g.subject_objects(OCXO.hasPart)) == {(M, STIFFENER)}
+    assert set(g.subject_objects(OCXO.hasPart)) == {(M, PANEL), (M, STIFFENER)}
+
+
+def test_only_the_panel_kind_is_a_vessel_child_by_definition():
+    assert [km.kind for km in MAPPING if km.vessel_child] == ["panel"]
 
 
 def test_inherited_function_type():
@@ -230,7 +251,7 @@ def test_non_finite_quantity_warns_and_writes_no_triple():
     vessel.plates["PL1"].thickness = Quantity(float("nan"), "Umm")
     g, warnings = _build(vessel)
     assert (PLATE, OCXO.thickness, None) not in g
-    assert warnings == ["non-finite value NaN on plate PL1"]
+    assert warnings == [f"non-finite value NaN on plate {PLATE_ID}"]
 
 
 def test_missing_and_empty_names_write_no_label():

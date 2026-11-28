@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from ocx_integrity import build_manifest
 from ocx_integrity.manifest import source_info
+from ocx_model_core.model.ir import ParentKind
 from ocx_rdf import convert_vessel, write_dataset
 from ocx_rdf.engine import iter_objects
 from ocx_rdf.iris import IriPolicy
@@ -56,6 +57,7 @@ def test_real_model_round_trips(tmp_path, name, links):
     eng = loaded.graph(URIRef(f"{result.revision}/eng"))
     integrity = loaded.graph(URIRef(f"{result.revision}/integrity"))
     model = next(eng.subjects(RDF.type, OCXO.Vessel))
+    policy = IriPolicy.for_vessel(vessel)
     assert model == URIRef(f"https://w3id.org/ocx/model/{vessel.guidref}")
     assert str(result.revision).startswith(f"{model}/rev/")
     objects = [(km, obj) for km in MAPPING for obj in iter_objects(vessel, km)]
@@ -64,6 +66,16 @@ def test_real_model_round_trips(tmp_path, name, links):
     actual = Counter(cls for _, _, cls in eng.triples((None, RDF.type, None)))
     assert actual.pop(OCXO.Vessel) == 1
     assert actual == Counter(km.class_for(obj) for km, obj in objects)
+
+    # The vessel owns every panel, and whatever else names the vessel as its parent.
+    owned = {
+        policy.for_obj(obj)
+        for km, obj in objects
+        if km.kind == "panel"
+        or getattr(getattr(obj, "parent_ref", None), "kind", None) == ParentKind.VESSEL
+    }
+    assert len(owned) >= len(vessel.panels) > 0
+    assert set(eng.subject_objects(OCXO.hasPart)) == {(model, part) for part in owned}
 
     # Every link target is itself described, and the links are really there.
     typed = set(eng.subjects(RDF.type, None))
@@ -79,7 +91,6 @@ def test_real_model_round_trips(tmp_path, name, links):
         for part in integrity.objects(state, OCXI.stateOf)
         for part_hash in integrity.objects(state, OCXI.partHash)
     }
-    policy = IriPolicy.for_vessel(vessel)
     expected = {
         policy.part(pid, entry.id_source): entry.part_hash for pid, entry in manifest.parts.items()
     }

@@ -235,7 +235,7 @@ def test_write_dataset_round_trips(tmp_path, fmt, name):
     write_dataset(result.dataset, path, fmt)
     loaded = Dataset()
     loaded.parse(data=path.read_text(encoding="utf-8"), format=fmt)
-    assert len(_quads(result.dataset)) == 131
+    assert len(_quads(result.dataset)) == 132
     assert _quads(loaded) == _quads(result.dataset)
     assert not (tmp_path / (name + ".tmp")).exists()
     assert b"\r" not in path.read_bytes()
@@ -266,7 +266,7 @@ def test_nquads_lines_are_sorted(tmp_path):
     write_dataset(result.dataset, path, "nquads")
     lines = path.read_bytes().decode("utf-8").split("\n")
     assert lines[-1] == ""
-    assert len(lines) == 132
+    assert len(lines) == 133
     assert lines[:-1] == sorted(lines[:-1])
 
 

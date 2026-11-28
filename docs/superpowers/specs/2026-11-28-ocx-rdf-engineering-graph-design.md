@@ -172,7 +172,11 @@ Additional rules:
 - Every part also gets `ocxo:partOfModel <model>`.
 - `ocxo:hasPart` is declared as the super-property of `composedOf` and
   `stiffenedBy`; the mapper does not materialise it.
-- Children whose `ParentRef` is the vessel get `<model> ocxo:hasPart <part>`.
+- Every panel gets `<model> ocxo:hasPart <panel>`: `IrPanel` has no
+  `ParentRef` because a panel is always a direct child of the vessel (the
+  panel `KindMap` sets `vessel_child`). Other children whose `ParentRef` is
+  the vessel get `<model> ocxo:hasPart <part>` as well. Parts owned by a
+  panel are reached through `composedOf` / `stiffenedBy`.
 - The exporter-declared **moulded** dry weight maps to `ocxo:dryWeight` on
   panels and parts that carry it (for 3.0/3.1 models the builder puts the
   legacy dry weight there). The 3.2.0 physical dry weight and the centre of
@@ -186,6 +190,9 @@ Additional rules:
   and free-curve limits are geometry and are skipped without a warning.
 - **Unresolved reference** → warning, no triple, no node.
 - **Unknown unit** → warning, that triple skipped.
+- A mapping warning ends with `on {kind} {part ID}`, the integrity part ID
+  (GUID as stored, else XML id), so it can be joined to the node and to
+  `ocx-integrity` warnings.
 - **Concept values**: `ocxf:` local name is the enumeration value with every
   run of non-alphanumeric characters replaced by `_`
   (`"BRACKET: End bracket"` → `ocxf:BRACKET_End_bracket`). A value missing
