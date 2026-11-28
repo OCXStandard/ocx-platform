@@ -10,6 +10,8 @@ Workspace-level summary; each package keeps its own `CHANGELOG.md` under
 - `ocx-rdf` 0.1.0 (new package): converts a model to an RDF engineering
   graph (TriG / N-Quads) anchored to `ocx-integrity` part hashes and the
   manifest Merkle root; `ocx-rdf convert` and `ocx-rdf ontology`.
+- IR: `IrVessel.guidref` holds the Vessel `GUIDRef` (`ocx-model-core`
+  0.7.1); `ocx-rdf` builds the model IRI from it.
 
 ## 0.9.0 — 2026-11-27
 

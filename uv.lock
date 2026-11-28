@@ -616,7 +616,7 @@ requires-dist = [
 
 [[package]]
 name = "ocx-model-core"
-version = "0.7.0"
+version = "0.7.1"
 source = { editable = "packages/ocx-model-core" }
 dependencies = [
     { name = "loguru" },

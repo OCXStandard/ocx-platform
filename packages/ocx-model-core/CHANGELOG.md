@@ -1,5 +1,13 @@
 # Changelog — ocx-model-core
 
+## 0.7.1 — 2026-11-28
+
+### Added
+
+- `IrVessel` gains `guidref`, populated from the Vessel `GUIDRef` exactly as
+  written in the file (`None` when absent). It is the last field of the
+  dataclass, so positional construction is unchanged.
+
 ## 0.7.0 — 2026-11-27
 
 ### Added
