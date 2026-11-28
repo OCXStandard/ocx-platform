@@ -3,6 +3,14 @@
 Workspace-level summary; each package keeps its own `CHANGELOG.md` under
 `packages/` with the details.
 
+## Unreleased
+
+### Added
+
+- `ocx-rdf` 0.1.0 (new package): converts a model to an RDF engineering
+  graph (TriG / N-Quads) anchored to `ocx-integrity` part hashes and the
+  manifest Merkle root; `ocx-rdf convert` and `ocx-rdf ontology`.
+
 ## 0.9.0 — 2026-11-27
 
 ### Added

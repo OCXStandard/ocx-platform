@@ -52,6 +52,12 @@ making downstream tools independent of any particular OCX schema version.
   the yard key (profile `ocx-hash/1`). See
   [packages/ocx-integrity/README.md](packages/ocx-integrity/README.md) and the
   [design spec](docs/superpowers/specs/2026-11-08-ocx-integrity-manifest-design.md).
+- **RDF engineering graph** (`ocx-rdf`): converts a model to
+  RDF (TriG or N-Quads) with parts, topology, SI quantities and function /
+  tightness concepts, and anchors every part to its `ocx-integrity` part
+  hash and the revision to the manifest Merkle root. See
+  [packages/ocx-rdf/README.md](packages/ocx-rdf/README.md) and the
+  [design spec](docs/superpowers/specs/2026-11-28-ocx-rdf-engineering-graph-design.md).
 
 ---
 
@@ -103,7 +109,7 @@ label, x_mm = frame_table.nearest_frame(161_000.0)   # e.g. midship
 
 ## Project structure
 
-A [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/) with five packages:
+A [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/) with six packages:
 
 ```
 ocx-platform/                      ← workspace root (virtual — no package here)
@@ -148,6 +154,13 @@ ocx-platform/                      ← workspace root (virtual — no package he
 │   │       ├── salts.py / hashing.py / merkle.py ← HMAC salts, JCS hashing, RFC 9162
 │   │       ├── manifest.py / diff.py / verify.py / proof.py
 │   │       └── cli.py             ← ocx-integrity entrypoint
+│   ├── ocx-rdf/                   ← IR → RDF engineering graph anchored to integrity hashes
+│   │   └── src/ocx_rdf/
+│   │       ├── iris.py / mapping.py / engine.py / concepts.py ← IRI policy, MAPPING table, eng graph
+│   │       ├── integrity.py / meta.py ← part states + revision, PROV meta graph
+│   │       ├── convert.py / writer.py ← convert_vessel, TriG / N-Quads output
+│   │       ├── ontology/          ← ocxo.ttl, ocxf.ttl, ocxi.ttl (package data)
+│   │       └── cli.py             ← ocx-rdf entrypoint
 │   └── ocx-model-validator/       ← validation, reports, CLI
 │       └── src/ocx_model_validator/
 │           ├── cli.py             ← validator / ocx-validate CLI entrypoint
@@ -169,7 +182,8 @@ ocx-platform/                      ← workspace root (virtual — no package he
 ```
 
 Dependency direction: `ocx-model-validator` → `ocx-geometry` → `ocx-model-core`,
-`ocx-integrity` → `ocx-model-core`, and
+`ocx-integrity` → `ocx-model-core`,
+`ocx-rdf` → `ocx-integrity` → `ocx-model-core`, and
 `ocx-model-validator` → `ocx-rules` → `ocx-model-core` (rule checks use
 geometry lazily when installed).
 
@@ -215,6 +229,10 @@ ocx-integrity verify model.3docx manifest.json --key yard.key
 ocx-integrity prove model.3docx manifest.json --key yard.key --part ID [--aspect A]... -o bundle.json
 ocx-integrity check bundle.json [--root HEX]
 ocx-integrity diff old.json new.json [--format text|json]
+
+# RDF engineering graph anchored to integrity hashes (exit 0 ok / 1 model does not match manifest / 2 cannot run / 3 cannot write)
+ocx-rdf convert model.3docx -o model.trig [--manifest manifest.json | --key yard.key] [--format trig|nquads]
+ocx-rdf ontology -o DIR
 
 # generate xsdata stubs from .3docx models in ./models/ (repo-internal script)
 uv run python -m ocx_model_core.generate_stubs
