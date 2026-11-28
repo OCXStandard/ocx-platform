@@ -21,12 +21,23 @@ def _uuid(text: str) -> str | None:
 
 
 class IriPolicy:
-    """Mints model, part, state, revision and graph IRIs for one vessel."""
+    """Mints model, part, state, revision and graph IRIs for one vessel.
 
-    def __init__(self, vessel_id: str) -> None:
-        self.model = URIRef(MODEL_BASE + quote(vessel_id, safe=""))
+    The model IRI is built from the vessel GUID; without a valid one it falls
+    back to the document-local vessel id, which other models may share.
+    """
+
+    def __init__(self, vessel_id: str, vessel_guid: str | None = None) -> None:
+        canonical = _uuid(vessel_guid) if vessel_guid else None
+        self._model_from_guid = canonical is not None
+        self.model = URIRef(MODEL_BASE + (canonical or quote(vessel_id, safe="")))
         self._without_guid: set[str] = set()
         self._invalid_guid: set[str] = set()
+
+    @classmethod
+    def for_vessel(cls, vessel: Any) -> IriPolicy:
+        """Policy for an ``IrVessel`` (an older ocx-model-core has no ``guidref``)."""
+        return cls(vessel.id, getattr(vessel, "guidref", None))
 
     def part(self, pid: str, id_source: str) -> URIRef:
         """IRI for an integrity part ID (``id_source``: guid / xml_id / vessel)."""
@@ -69,5 +80,10 @@ class IriPolicy:
             out.append(
                 f"{len(self._invalid_guid)} GUID(s) are not valid UUIDs; "
                 "model-local IRIs were used"
+            )
+        if not self._model_from_guid:
+            out.append(
+                "the vessel has no GUID; the model IRI is built from its document-local id "
+                "and may collide with other models"
             )
         return out

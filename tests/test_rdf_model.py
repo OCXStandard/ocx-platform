@@ -56,6 +56,8 @@ def test_real_model_round_trips(tmp_path, name, links):
     eng = loaded.graph(URIRef(f"{result.revision}/eng"))
     integrity = loaded.graph(URIRef(f"{result.revision}/integrity"))
     model = next(eng.subjects(RDF.type, OCXO.Vessel))
+    assert model == URIRef(f"https://w3id.org/ocx/model/{vessel.guidref}")
+    assert str(result.revision).startswith(f"{model}/rev/")
     objects = [(km, obj) for km in MAPPING for obj in iter_objects(vessel, km)]
     assert len(set(eng.subjects(OCXO.partOfModel, model))) == len(objects)
     # A graph is a set of triples, so each subject counts once per class.
@@ -77,7 +79,7 @@ def test_real_model_round_trips(tmp_path, name, links):
         for part in integrity.objects(state, OCXI.stateOf)
         for part_hash in integrity.objects(state, OCXI.partHash)
     }
-    policy = IriPolicy(vessel.id)
+    policy = IriPolicy.for_vessel(vessel)
     expected = {
         policy.part(pid, entry.id_source): entry.part_hash for pid, entry in manifest.parts.items()
     }

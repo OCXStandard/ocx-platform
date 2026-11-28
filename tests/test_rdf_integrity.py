@@ -22,7 +22,7 @@ from tests.rdf_fixtures import MODEL, PANEL_UUID, PLATE_UUID, make_rdf_vessel
 def _graph():
     vessel = make_rdf_vessel()
     manifest = build_manifest(vessel, KEY)
-    policy = IriPolicy(vessel.id)
+    policy = IriPolicy.for_vessel(vessel)
     revision = policy.revision(manifest.root, "00" * 32)
     graph = Graph()
     add_integrity(graph, policy, manifest, revision)

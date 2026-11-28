@@ -38,7 +38,7 @@ REF_PLANE = URIRef(f"{MODEL}/id/FR10")
 def _build(vessel=None):
     vessel = vessel or make_rdf_vessel()
     graph, warnings = Graph(), []
-    build_engineering_graph(graph, vessel, IriPolicy(vessel.id), warnings.append)
+    build_engineering_graph(graph, vessel, IriPolicy.for_vessel(vessel), warnings.append)
     return graph, warnings
 
 

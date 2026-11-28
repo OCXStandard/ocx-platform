@@ -123,6 +123,60 @@ def test_warnings_are_sorted_unique_and_include_iri_summary():
     assert result.warnings == sorted(set(result.warnings))
     assert any("have no GUID" in w for w in result.warnings)
     assert any("not valid UUIDs" in w for w in result.warnings)
+    assert any(w.startswith("the vessel has no GUID") for w in result.warnings)
+
+
+VESSEL_UUID = "5a2b5c8f-83c0-4179-96af-45e4278d954b"
+GUID_MODEL = f"https://w3id.org/ocx/model/{VESSEL_UUID}"
+
+
+def _guid_vessel(guid: str = "{" + VESSEL_UUID.upper() + "}"):
+    vessel = make_rdf_vessel()
+    vessel.guidref = guid
+    return vessel
+
+
+def test_vessel_guid_names_the_model_and_everything_derived_from_it():
+    vessel = _guid_vessel()
+    manifest = build_manifest(vessel, KEY)
+    result = convert_vessel(vessel, source=SOURCE, manifest=manifest, verified=True, now=NOW)
+    model = URIRef(GUID_MODEL)
+    assert result.revision == URIRef(f"{GUID_MODEL}/rev/{manifest.root}")
+    assert not any("the vessel has no GUID" in w for w in result.warnings)
+    eng, integrity, _ = _graphs(result)
+    assert eng.identifier == URIRef(f"{GUID_MODEL}/rev/{manifest.root}/eng")
+    assert set(eng.subjects(RDF.type, OCXO.Vessel)) == {model}
+    assert (URIRef(f"{GUID_MODEL}/id/FR10"), OCXO.partOfModel, model) in eng
+    assert not any(str(s).startswith(MODEL) for s in eng.subjects())
+
+    # The integrity part ID is still vessel:<xml id>; only its IRI is the GUID-based model.
+    entry = manifest.parts["vessel:V1"]
+    state = URIRef(f"https://w3id.org/ocx/state/sha256/{entry.part_hash}")
+    assert (state, OCXI.stateOf, model) in integrity
+    assert (result.revision, OCXI.revisionOf, model) in integrity
+
+
+def test_vessel_guid_does_not_change_the_manifest():
+    assert build_manifest(_guid_vessel(), KEY).root == build_manifest(make_rdf_vessel(), KEY).root
+
+
+def test_same_vessel_id_with_different_guids_does_not_share_model_local_iris():
+    one = convert_vessel(_guid_vessel(), source=SOURCE, now=NOW)
+    other = convert_vessel(
+        _guid_vessel("0900ee1e-3a6d-4923-bb3a-0094510585a6"), source=SOURCE, now=NOW
+    )
+    assert one.revision != other.revision
+
+    def local(result):
+        return {
+            term
+            for quad in _quads(result.dataset)
+            for term in quad
+            if isinstance(term, URIRef) and str(term).startswith("https://w3id.org/ocx/model/")
+        }
+
+    assert local(one) and local(other)
+    assert local(one).isdisjoint(local(other))
 
 
 def test_manifest_mismatch_raises():
@@ -181,7 +235,7 @@ def test_write_dataset_round_trips(tmp_path, fmt, name):
     write_dataset(result.dataset, path, fmt)
     loaded = Dataset()
     loaded.parse(data=path.read_text(encoding="utf-8"), format=fmt)
-    assert len(_quads(result.dataset)) == 130
+    assert len(_quads(result.dataset)) == 131
     assert _quads(loaded) == _quads(result.dataset)
     assert not (tmp_path / (name + ".tmp")).exists()
     assert b"\r" not in path.read_bytes()
@@ -212,7 +266,7 @@ def test_nquads_lines_are_sorted(tmp_path):
     write_dataset(result.dataset, path, "nquads")
     lines = path.read_bytes().decode("utf-8").split("\n")
     assert lines[-1] == ""
-    assert len(lines) == 131
+    assert len(lines) == 132
     assert lines[:-1] == sorted(lines[:-1])
 
 

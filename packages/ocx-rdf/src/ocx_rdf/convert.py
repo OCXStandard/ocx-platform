@@ -54,7 +54,7 @@ def convert_vessel(
         if not verified and stored is not None and stored != source["sha256"]:
             warnings.append(_DRIFT)
 
-    policy = IriPolicy(vessel.id)
+    policy = IriPolicy.for_vessel(vessel)
     revision = policy.revision(manifest.root if manifest is not None else None, source["sha256"])
     dataset = Dataset()
     for prefix, namespace in {**PREFIXES, "prov": PROV, "skos": SKOS}.items():
