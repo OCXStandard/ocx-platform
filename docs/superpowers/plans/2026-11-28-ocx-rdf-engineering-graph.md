@@ -656,7 +656,6 @@ def test_panel_topology_and_concepts():
     assert set(g.objects(PANEL, OCXO.limitedBy)) == {SEAM, STIFFENER}
     assert (PANEL, OCXO.functionType, OCXF.DECK_Cargo_deck) in g
     assert (PANEL, OCXO.tightness, OCXO.WaterTight) in g
-    assert (COMPARTMENT, OCXO.boundedBy, PANEL) in g
     assert (COMPARTMENT, OCXO.compartmentPurpose, Literal("Ballast")) in g
 
 
@@ -877,7 +876,6 @@ MAPPING: tuple[KindMap, ...] = (
         (
             _LABEL,
             _lit("compartment_purpose", OCXO.compartmentPurpose),
-            _ref("face_refs", OCXO.boundedBy),
         ),
     ),
     KindMap("physical_space", "physical_spaces", OCXO.PhysicalSpace, (_LABEL,)),
@@ -1835,7 +1833,6 @@ ocxo:limitedBy a owl:ObjectProperty ; rdfs:domain ocxo:Panel ; rdfs:label "limit
     rdfs:comment "Unordered. Limits given as surfaces or free curves stay in the OCX file." .
 ocxo:hasMaterial a owl:ObjectProperty ; rdfs:range ocxo:Material ; rdfs:label "has material" .
 ocxo:hasSection a owl:ObjectProperty ; rdfs:range ocxo:CrossSection ; rdfs:label "has section" .
-ocxo:boundedBy a owl:ObjectProperty ; rdfs:domain ocxo:Compartment ; rdfs:label "bounded by" .
 ocxo:functionType a owl:ObjectProperty ; rdfs:range skos:Concept ; rdfs:label "function type" ;
     rdfs:comment "Effective function type; a concept of the ocxf: scheme." .
 ocxo:tightness a owl:ObjectProperty ; rdfs:range ocxo:Tightness ; rdfs:label "tightness" .
@@ -2288,6 +2285,7 @@ import pytest
 from ocx_integrity import build_manifest
 from ocx_integrity.manifest import source_info
 from ocx_rdf import convert_vessel, write_dataset
+from ocx_rdf.engine import iter_objects
 from ocx_rdf.mapping import MAPPING
 from ocx_rdf.namespaces import OCXI, OCXO
 from rdflib import RDF, BNode, Dataset, URIRef
