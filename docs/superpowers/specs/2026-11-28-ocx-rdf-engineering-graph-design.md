@@ -93,7 +93,7 @@ ocxi:  https://w3id.org/ocx/integrity#      integrity terms
 |---|---|
 | Model | `https://w3id.org/ocx/model/{IrVessel.id}` |
 | Part with GUID | `urn:uuid:{guid}` (lowercased, braces stripped) |
-| Part without GUID | `{model}/id/{xml id}` + conversion warning |
+| Part without GUID | `{model}/id/{xml id}`; one summary warning with the count |
 | Part state | `https://w3id.org/ocx/state/sha256/{part_hash hex}` |
 | Revision, hashes available | `{model}/rev/{merkle root hex}` |
 | Revision, no hashes | `{model}/rev/file-{sha256 of the .3docx}` |
@@ -110,7 +110,7 @@ Rules:
   inlined into the records of the parts that use them), so they have no
   state node.
 - A GUID that is not a syntactically valid UUID falls back to
-  `{model}/id/{percent-encoded value}` with a warning.
+  `{model}/id/{percent-encoded value}`, also reported as one summary warning.
 - IRI path segments are percent-encoded.
 - `IrVessel` carries no vessel GUID, so the model IRI depends on the vessel
   XML `id`. This is a known limitation, recorded in the README.
@@ -149,14 +149,14 @@ Coverage:
 | panel | `ocxo:Panel` | label, functionType, tightness, composedOf (plates, brackets, pillars, edge reinforcements, seams), stiffenedBy, limitedBy |
 | plate | `ocxo:Plate` | label, functionType, hasMaterial, thickness |
 | stiffener | `ocxo:Stiffener` | label, functionType, hasMaterial, hasSection |
-| bracket | `ocxo:Bracket` | label, hasMaterial, thickness |
+| bracket | `ocxo:Bracket` | label, functionType, hasMaterial, thickness |
 | pillar | `ocxo:Pillar` | label, functionType, hasMaterial, hasSection |
 | edge_reinforcement | `ocxo:EdgeReinforcement` | label, hasMaterial, hasSection |
 | seam | `ocxo:Seam` | label |
 | compartment | `ocxo:Compartment` | label, compartmentPurpose, boundedBy |
 | physical_space | `ocxo:PhysicalSpace` | label |
 | material | `ocxo:Steel` / `ocxo:Aluminium` / `ocxo:Material` by `material_type` | label, grade, density, yieldStress, ultimateStress, youngsModulus, poissonRatio |
-| section | `ocxo:CrossSection` subtype by section type, else `ocxo:CrossSection` | label, the dimension quantities of `IrSection` |
+| section | `ocxo:CrossSection` subtype by section type, else `ocxo:CrossSection` | label, main dimensions (height, width, wall/web/flange thickness, flange width, diameter, overshoot, leg length/thickness); bulb radii and angle are not mapped |
 | ref_plane | `ocxo:RefPlane` | label, axis, referenceLocation |
 
 Additional rules:
@@ -171,7 +171,9 @@ Additional rules:
   written (the IR holds the effective value) and `ocxo:functionTypeInherited
   true` is added.
 - `limitedBy` is written as unordered triples; the order is not preserved in
-  this slice.
+  this slice. Only limits that point at mapped objects (panel, stiffener,
+  seam, edge reinforcement, grid/ref plane) are written; surface, edge-curve
+  and free-curve limits are geometry and are skipped without a warning.
 - **Unresolved reference** → warning, no triple, no node.
 - **Unknown unit** → warning, that triple skipped.
 - **Concept values**: `ocxf:` local name is the enumeration value with every
@@ -324,7 +326,7 @@ Turtle files.
 - `test_rdf_ontology.py` — the three Turtle files parse; every mapped term is
   declared; `generate_ocxf` output equals the committed `ocxf.ttl`.
 - `test_rdf_cli.py` — exit codes 0, 1, 2 and 3 on a synthetic vessel.
-- `test_rdf_model.py` — `models/TR02/TR02_TC01_ai3dx.3docx`: convert with a
+- `test_rdf_model.py` — `tests/data/integrity/TR02_TC01_ai3dx.3docx`: convert with a
   key, parse the TriG back, node counts per class equal the IR counts, no
   blank nodes.
 
