@@ -2314,7 +2314,7 @@ def test_real_model_round_trips(tmp_path, name):
     eng = loaded.graph(URIRef(f"{result.revision}/eng"))
     integrity = loaded.graph(URIRef(f"{result.revision}/integrity"))
     model = next(eng.subjects(RDF.type, OCXO.Vessel))
-    mapped = sum(len(getattr(vessel, km.collection)) for km in MAPPING)
+    mapped = sum(1 for km in MAPPING for _ in iter_objects(vessel, km))
     assert len(set(eng.subjects(OCXO.partOfModel, model))) == mapped
     assert len(set(eng.subjects(RDF.type, OCXO.Panel))) == len(vessel.panels)
     assert len(set(eng.subjects(RDF.type, OCXO.Plate))) == len(vessel.plates)
@@ -2434,6 +2434,8 @@ implemented. For a changed-part list between revisions use
 - The model IRI is built from the vessel XML `id`; the IR carries no vessel GUID.
 - `ocxo:limitedBy` is unordered, and limits given as surfaces or free curves are not mapped.
 - Geometry is not mapped; it stays in the OCX file.
+- Compartment boundaries are not mapped: the IR's face references identify the
+  face itself, not a bounding panel.
 - Materials, sections, reference planes and physical spaces have no part state.
 
 ## Regenerating the function vocabulary

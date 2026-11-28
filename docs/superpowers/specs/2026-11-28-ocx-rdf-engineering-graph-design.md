@@ -156,7 +156,7 @@ Coverage:
 | pillar | `ocxo:Pillar` | label, functionType, hasMaterial, hasSection |
 | edge_reinforcement | `ocxo:EdgeReinforcement` | label, functionType, hasMaterial, hasSection |
 | seam | `ocxo:Seam` | label |
-| compartment | `ocxo:Compartment` | label, compartmentPurpose, boundedBy |
+| compartment | `ocxo:Compartment` | label, compartmentPurpose. Boundaries are not mapped: the IR's face references identify the face itself, not a bounding panel |
 | physical_space | `ocxo:PhysicalSpace` | label |
 | material | `ocxo:Steel` / `ocxo:Aluminium` / `ocxo:Material` by `material_type` | label, grade, density, yieldStress, ultimateStress, youngsModulus, poissonRatio |
 | section | `ocxo:CrossSection` subtype by section type, else `ocxo:CrossSection` | label, main dimensions (height, width, wall/web/flange thickness, flange width, diameter, overshoot, leg length/thickness); bulb radii and angle are not mapped |
