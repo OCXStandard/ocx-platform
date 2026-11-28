@@ -1,0 +1,146 @@
+@prefix ocxo: <https://w3id.org/ocx/onto#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix qudt: <http://qudt.org/schema/qudt/> .
+@prefix unit: <http://qudt.org/vocab/unit/> .
+
+<https://w3id.org/ocx/onto> a owl:Ontology ;
+    rdfs:label "OCX engineering ontology" ;
+    rdfs:comment "Descriptive classes and properties for OCX hull structure models. Quantities are SI decimals." ;
+    owl:versionInfo "0.1.0" .
+
+qudt:unit a owl:AnnotationProperty .
+
+# --- classes -----------------------------------------------------------------
+
+ocxo:StructuralConcept a owl:Class ; rdfs:label "Structural concept" .
+ocxo:Vessel            a owl:Class ; rdfs:subClassOf ocxo:StructuralConcept ; rdfs:label "Vessel" .
+ocxo:Panel             a owl:Class ; rdfs:subClassOf ocxo:StructuralConcept ; rdfs:label "Panel" .
+ocxo:StructuralPart    a owl:Class ; rdfs:subClassOf ocxo:StructuralConcept ; rdfs:label "Structural part" .
+ocxo:Plate             a owl:Class ; rdfs:subClassOf ocxo:StructuralPart ; rdfs:label "Plate" .
+ocxo:Stiffener         a owl:Class ; rdfs:subClassOf ocxo:StructuralPart ; rdfs:label "Stiffener" .
+ocxo:Bracket           a owl:Class ; rdfs:subClassOf ocxo:StructuralPart ; rdfs:label "Bracket" .
+ocxo:Pillar            a owl:Class ; rdfs:subClassOf ocxo:StructuralPart ; rdfs:label "Pillar" .
+ocxo:EdgeReinforcement a owl:Class ; rdfs:subClassOf ocxo:StructuralPart ; rdfs:label "Edge reinforcement" .
+ocxo:Seam              a owl:Class ; rdfs:subClassOf ocxo:StructuralConcept ; rdfs:label "Seam" .
+
+ocxo:Space         a owl:Class ; rdfs:label "Space" .
+ocxo:Compartment   a owl:Class ; rdfs:subClassOf ocxo:Space ; rdfs:label "Compartment" .
+ocxo:PhysicalSpace a owl:Class ; rdfs:subClassOf ocxo:Space ; rdfs:label "Physical space" .
+
+ocxo:Material  a owl:Class ; rdfs:label "Material" .
+ocxo:Steel     a owl:Class ; rdfs:subClassOf ocxo:Material ; rdfs:label "Steel" .
+ocxo:Aluminium a owl:Class ; rdfs:subClassOf ocxo:Material ; rdfs:label "Aluminium" .
+
+ocxo:CrossSection    a owl:Class ; rdfs:label "Cross section" .
+ocxo:RectangularTube a owl:Class ; rdfs:subClassOf ocxo:CrossSection ; rdfs:label "Rectangular tube" .
+ocxo:OctagonBar      a owl:Class ; rdfs:subClassOf ocxo:CrossSection ; rdfs:label "Octagon bar" .
+ocxo:SquareBar       a owl:Class ; rdfs:subClassOf ocxo:CrossSection ; rdfs:label "Square bar" .
+ocxo:BulbFlat        a owl:Class ; rdfs:subClassOf ocxo:CrossSection ; rdfs:label "Bulb flat" .
+ocxo:FlatBar         a owl:Class ; rdfs:subClassOf ocxo:CrossSection ; rdfs:label "Flat bar" .
+ocxo:HalfRoundBar    a owl:Class ; rdfs:subClassOf ocxo:CrossSection ; rdfs:label "Half round bar" .
+ocxo:HexagonBar      a owl:Class ; rdfs:subClassOf ocxo:CrossSection ; rdfs:label "Hexagon bar" .
+ocxo:RoundBar        a owl:Class ; rdfs:subClassOf ocxo:CrossSection ; rdfs:label "Round bar" .
+ocxo:UBar            a owl:Class ; rdfs:subClassOf ocxo:CrossSection ; rdfs:label "U bar" .
+ocxo:IBar            a owl:Class ; rdfs:subClassOf ocxo:CrossSection ; rdfs:label "I bar" .
+ocxo:LBarOF          a owl:Class ; rdfs:subClassOf ocxo:CrossSection ; rdfs:label "L bar, overshoot flange" .
+ocxo:ZBar            a owl:Class ; rdfs:subClassOf ocxo:CrossSection ; rdfs:label "Z bar" .
+ocxo:LBarOW          a owl:Class ; rdfs:subClassOf ocxo:CrossSection ; rdfs:label "L bar, overshoot web" .
+ocxo:LBar            a owl:Class ; rdfs:subClassOf ocxo:CrossSection ; rdfs:label "L bar" .
+ocxo:TBar            a owl:Class ; rdfs:subClassOf ocxo:CrossSection ; rdfs:label "T bar" .
+ocxo:Tube            a owl:Class ; rdfs:subClassOf ocxo:CrossSection ; rdfs:label "Tube" .
+
+ocxo:RefPlane a owl:Class ; rdfs:label "Reference plane" .
+
+ocxo:Tightness  a owl:Class ; rdfs:label "Tightness" .
+ocxo:WaterTight a owl:NamedIndividual , ocxo:Tightness ; rdfs:label "WaterTight" .
+ocxo:GasTight   a owl:NamedIndividual , ocxo:Tightness ; rdfs:label "GasTight" .
+ocxo:NonTight   a owl:NamedIndividual , ocxo:Tightness ; rdfs:label "NonTight" .
+ocxo:Undefined  a owl:NamedIndividual , ocxo:Tightness ; rdfs:label "Undefined" .
+
+ocxo:WatertightPanel a owl:Class ;
+    rdfs:subClassOf ocxo:Panel ;
+    rdfs:label "Watertight panel" ;
+    owl:equivalentClass [ a owl:Restriction ;
+        owl:onProperty ocxo:tightness ; owl:hasValue ocxo:WaterTight ] .
+
+# --- object properties -------------------------------------------------------
+
+ocxo:partOfModel a owl:ObjectProperty ; rdfs:range ocxo:Vessel ;
+    rdfs:label "part of model" .
+ocxo:hasPart a owl:ObjectProperty ; rdfs:label "has part" .
+ocxo:composedOf a owl:ObjectProperty ; rdfs:subPropertyOf ocxo:hasPart ;
+    rdfs:domain ocxo:Panel ; rdfs:label "composed of" .
+ocxo:stiffenedBy a owl:ObjectProperty ; rdfs:subPropertyOf ocxo:hasPart ;
+    rdfs:domain ocxo:Panel ; rdfs:label "stiffened by" .
+ocxo:limitedBy a owl:ObjectProperty ; rdfs:domain ocxo:Panel ; rdfs:label "limited by" ;
+    rdfs:comment "Unordered. Limits given as surfaces or free curves stay in the OCX file." .
+ocxo:hasMaterial a owl:ObjectProperty ; rdfs:range ocxo:Material ; rdfs:label "has material" .
+ocxo:hasSection a owl:ObjectProperty ; rdfs:range ocxo:CrossSection ; rdfs:label "has section" .
+ocxo:functionType a owl:ObjectProperty ; rdfs:range skos:Concept ; rdfs:label "function type" ;
+    rdfs:comment "Effective function type; a concept of the ocxf: scheme." .
+ocxo:tightness a owl:ObjectProperty ; rdfs:range ocxo:Tightness ; rdfs:label "tightness" .
+
+# --- datatype properties -----------------------------------------------------
+
+ocxo:functionTypeInherited a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
+    rdfs:label "function type inherited" ;
+    rdfs:comment "True when the function type was inherited from the parent panel." .
+ocxo:compartmentPurpose a owl:DatatypeProperty ; rdfs:domain ocxo:Compartment ;
+    rdfs:range xsd:string ; rdfs:label "compartment purpose" .
+ocxo:grade a owl:DatatypeProperty ; rdfs:domain ocxo:Material ; rdfs:range xsd:string ;
+    rdfs:label "grade" .
+ocxo:axis a owl:DatatypeProperty ; rdfs:domain ocxo:RefPlane ; rdfs:range xsd:string ;
+    rdfs:label "axis" ; rdfs:comment "X, Y or Z: the axis the reference plane is normal to." .
+
+ocxo:thickness a owl:DatatypeProperty ; rdfs:range xsd:decimal ; qudt:unit unit:M ;
+    rdfs:label "thickness" .
+ocxo:dryWeight a owl:DatatypeProperty ; rdfs:range xsd:decimal ; qudt:unit unit:KiloGM ;
+    rdfs:label "dry weight" ; rdfs:comment "Exporter-declared moulded dry weight." .
+ocxo:referenceLocation a owl:DatatypeProperty ; rdfs:domain ocxo:RefPlane ;
+    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "reference location" .
+
+ocxo:density a owl:DatatypeProperty ; rdfs:domain ocxo:Material ; rdfs:range xsd:decimal ;
+    qudt:unit unit:KiloGM-PER-M3 ; rdfs:label "density" .
+ocxo:yieldStress a owl:DatatypeProperty ; rdfs:domain ocxo:Material ; rdfs:range xsd:decimal ;
+    qudt:unit unit:PA ; rdfs:label "yield stress" .
+ocxo:ultimateStress a owl:DatatypeProperty ; rdfs:domain ocxo:Material ; rdfs:range xsd:decimal ;
+    qudt:unit unit:PA ; rdfs:label "ultimate stress" .
+ocxo:youngsModulus a owl:DatatypeProperty ; rdfs:domain ocxo:Material ; rdfs:range xsd:decimal ;
+    qudt:unit unit:PA ; rdfs:label "Young's modulus" .
+ocxo:poissonRatio a owl:DatatypeProperty ; rdfs:domain ocxo:Material ; rdfs:range xsd:decimal ;
+    qudt:unit unit:UNITLESS ; rdfs:label "Poisson ratio" .
+
+ocxo:sectionHeight a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
+    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "section height" .
+ocxo:sectionWidth a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
+    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "section width" .
+ocxo:wallThickness a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
+    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "wall thickness" .
+ocxo:webThickness a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
+    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "web thickness" .
+ocxo:flangeThickness a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
+    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "flange thickness" .
+ocxo:flangeWidth a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
+    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "flange width" .
+ocxo:diameter a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
+    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "diameter" .
+ocxo:overshoot a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
+    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "overshoot" .
+ocxo:legLength a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
+    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "leg length" .
+ocxo:legThickness a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
+    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "leg thickness" .
+
+# --- conversion provenance (meta graph) --------------------------------------
+
+ocxo:mapperVersion a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "mapper version" .
+ocxo:ontologyVersion a owl:DatatypeProperty ; rdfs:range xsd:string ;
+    rdfs:label "ontology version" .
+ocxo:warning a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "warning" .
+ocxo:fileName a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "file name" .
+ocxo:fileSha256 a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "file SHA-256" .
+ocxo:schemaVersion a owl:DatatypeProperty ; rdfs:range xsd:string ;
+    rdfs:label "OCX schema version" .

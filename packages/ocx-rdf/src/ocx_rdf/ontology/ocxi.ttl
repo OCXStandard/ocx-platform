@@ -1,0 +1,49 @@
+@prefix ocxi: <https://w3id.org/ocx/integrity#> .
+@prefix ocxo: <https://w3id.org/ocx/onto#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+<https://w3id.org/ocx/integrity> a owl:Ontology ;
+    rdfs:label "OCX integrity terms" ;
+    rdfs:comment "Anchors RDF parts to ocx-integrity (profile ocx-hash/1) part hashes and Merkle roots." ;
+    owl:versionInfo "0.1.0" .
+
+ocxi:PartState a owl:Class ; rdfs:label "Part state" ;
+    rdfs:comment "One exact content of a part. Its IRI ends in the salted part hash, so it can be proven against the revision's Merkle root with a disclosure bundle." .
+ocxi:Revision a owl:Class ; rdfs:label "Revision" ;
+    rdfs:comment "One hashed state of a whole model, identified by its Merkle root." .
+
+ocxi:stateOf a owl:ObjectProperty ; rdfs:subPropertyOf prov:specializationOf ;
+    rdfs:domain ocxi:PartState ; rdfs:label "state of" .
+ocxi:inRevision a owl:ObjectProperty ; rdfs:domain ocxi:PartState ; rdfs:range ocxi:Revision ;
+    rdfs:label "in revision" .
+ocxi:revisionOf a owl:ObjectProperty ; rdfs:domain ocxi:Revision ; rdfs:range ocxo:Vessel ;
+    rdfs:label "revision of" .
+
+ocxi:partHash a owl:DatatypeProperty ; rdfs:domain ocxi:PartState ; rdfs:range xsd:string ;
+    rdfs:label "part hash" ; rdfs:comment "RFC 9162 Merkle tree hash over the aspect hashes, hex." .
+ocxi:kind a owl:DatatypeProperty ; rdfs:domain ocxi:PartState ; rdfs:range xsd:string ;
+    rdfs:label "part kind" .
+ocxi:idSource a owl:DatatypeProperty ; rdfs:domain ocxi:PartState ; rdfs:range xsd:string ;
+    rdfs:label "id source" ; rdfs:comment "guid, xml_id or vessel." .
+ocxi:identityHash a owl:DatatypeProperty ; rdfs:domain ocxi:PartState ; rdfs:range xsd:string ;
+    rdfs:label "identity aspect hash" .
+ocxi:materialHash a owl:DatatypeProperty ; rdfs:domain ocxi:PartState ; rdfs:range xsd:string ;
+    rdfs:label "material aspect hash" .
+ocxi:scantlingsHash a owl:DatatypeProperty ; rdfs:domain ocxi:PartState ; rdfs:range xsd:string ;
+    rdfs:label "scantlings aspect hash" .
+ocxi:geometryHash a owl:DatatypeProperty ; rdfs:domain ocxi:PartState ; rdfs:range xsd:string ;
+    rdfs:label "geometry aspect hash" .
+ocxi:physicalHash a owl:DatatypeProperty ; rdfs:domain ocxi:PartState ; rdfs:range xsd:string ;
+    rdfs:label "physical aspect hash" .
+
+ocxi:merkleRoot a owl:DatatypeProperty ; rdfs:domain ocxi:Revision ; rdfs:range xsd:string ;
+    rdfs:label "Merkle root" .
+ocxi:profile a owl:DatatypeProperty ; rdfs:domain ocxi:Revision ; rdfs:range xsd:string ;
+    rdfs:label "hash profile" .
+ocxi:partCount a owl:DatatypeProperty ; rdfs:domain ocxi:Revision ; rdfs:range xsd:integer ;
+    rdfs:label "part count" .
+ocxi:verification a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "verification" ;
+    rdfs:comment "key: hashes recomputed from the model; unverified: taken from a manifest; none: no hashes." .
