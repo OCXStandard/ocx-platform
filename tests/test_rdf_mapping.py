@@ -1,0 +1,130 @@
+"""Engineering graph produced by the mapping table."""
+
+from __future__ import annotations
+
+from ocx_model_core.model.ir import IrLimitedByRef, Quantity, Ref
+from ocx_rdf.engine import build_engineering_graph
+from ocx_rdf.iris import IriPolicy
+from ocx_rdf.namespaces import OCXF, OCXO
+from rdflib import RDF, RDFS, BNode, Graph, Literal, URIRef
+
+from tests.rdf_fixtures import MODEL, PANEL_UUID, PLATE_UUID, dec, make_rdf_vessel
+
+M = URIRef(MODEL)
+PANEL = URIRef(f"urn:uuid:{PANEL_UUID}")
+PLATE = URIRef(f"urn:uuid:{PLATE_UUID}")
+STIFFENER = URIRef(f"{MODEL}/id/ST1")
+SEAM = URIRef(f"{MODEL}/id/SE1")
+MATERIAL = URIRef(f"{MODEL}/id/G-MAT-1")
+SECTION = URIRef(f"{MODEL}/id/S1")
+COMPARTMENT = URIRef(f"{MODEL}/id/G-COMP-1")
+REF_PLANE = URIRef(f"{MODEL}/id/FR10")
+
+
+def _build(vessel=None):
+    vessel = vessel or make_rdf_vessel()
+    graph, warnings = Graph(), []
+    build_engineering_graph(graph, vessel, IriPolicy(vessel.id), warnings.append)
+    return graph, warnings
+
+
+def test_vessel_and_part_typing():
+    g, _ = _build()
+    assert (M, RDF.type, OCXO.Vessel) in g
+    assert (M, RDFS.label, Literal("Test vessel")) in g
+    assert (PANEL, RDF.type, OCXO.Panel) in g
+    assert (PLATE, RDF.type, OCXO.Plate) in g
+    assert (STIFFENER, RDF.type, OCXO.Stiffener) in g
+    assert (SEAM, RDF.type, OCXO.Seam) in g
+    assert (COMPARTMENT, RDF.type, OCXO.Compartment) in g
+    assert (MATERIAL, RDF.type, OCXO.Material) in g
+    assert (SECTION, RDF.type, OCXO.FlatBar) in g
+    assert (PLATE, OCXO.partOfModel, M) in g
+
+
+def test_panel_topology_and_concepts():
+    g, _ = _build()
+    assert (PANEL, OCXO.composedOf, PLATE) in g
+    assert (PANEL, OCXO.composedOf, SEAM) in g
+    assert (PANEL, OCXO.stiffenedBy, STIFFENER) in g
+    assert set(g.objects(PANEL, OCXO.limitedBy)) == {SEAM, STIFFENER}
+    assert (PANEL, OCXO.functionType, OCXF.DECK_Cargo_deck) in g
+    assert (PANEL, OCXO.tightness, OCXO.WaterTight) in g
+    assert (COMPARTMENT, OCXO.boundedBy, PANEL) in g
+    assert (COMPARTMENT, OCXO.compartmentPurpose, Literal("Ballast")) in g
+
+
+def test_plate_and_stiffener_properties():
+    g, _ = _build()
+    assert (PLATE, RDFS.label, Literal("Deck plate")) in g
+    assert (PLATE, OCXO.hasMaterial, MATERIAL) in g
+    assert (PLATE, OCXO.thickness, dec("0.012000")) in g
+    assert (PLATE, OCXO.dryWeight, dec("1500.000")) in g
+    assert (PLATE, OCXO.functionTypeInherited, Literal(True)) in g
+    assert (PANEL, OCXO.functionTypeInherited, None) not in g
+    assert (PANEL, OCXO.dryWeight, dec("1800.000")) in g
+    assert (STIFFENER, OCXO.hasMaterial, MATERIAL) in g
+    assert (STIFFENER, OCXO.hasSection, SECTION) in g
+
+
+def test_catalogue_and_ref_plane_properties():
+    g, _ = _build()
+    assert (MATERIAL, OCXO.grade, Literal("AH36")) in g
+    assert (MATERIAL, OCXO.density, dec("7850.000")) in g
+    assert (MATERIAL, OCXO.yieldStress, dec("355000000")) in g
+    assert (SECTION, OCXO.sectionHeight, dec("0.200000")) in g
+    assert (SECTION, OCXO.sectionWidth, dec("0.012000")) in g
+    assert (REF_PLANE, RDF.type, OCXO.RefPlane) in g
+    assert (REF_PLANE, OCXO.referenceLocation, dec("8.000000")) in g
+    assert (REF_PLANE, OCXO.axis, Literal("X")) in g
+
+
+def test_steel_material_class_and_unit_independence():
+    vessel = make_rdf_vessel()
+    vessel.materials["M1"].material_type = "steel"
+    vessel.plates["PL1"].thickness = Quantity(0.012, "Um")
+    g, _ = _build(vessel)
+    assert (MATERIAL, RDF.type, OCXO.Steel) in g
+    assert (PLATE, OCXO.thickness, dec("0.012000")) in g
+
+
+def test_unresolved_reference_warns_and_writes_no_triple():
+    vessel = make_rdf_vessel()
+    vessel.stiffeners["ST1"].section_ref = Ref("NOPE")
+    g, warnings = _build(vessel)
+    assert (STIFFENER, OCXO.hasSection, None) not in g
+    assert warnings == ["unresolved reference 'NOPE' on stiffener ST1"]
+
+
+def test_unknown_unit_warns_and_writes_no_triple():
+    vessel = make_rdf_vessel()
+    vessel.plates["PL1"].thickness = Quantity(12.0, "Ufurlong")
+    g, warnings = _build(vessel)
+    assert (PLATE, OCXO.thickness, None) not in g
+    assert warnings == ["unknown unit 'Ufurlong' on plate PL1"]
+
+
+def test_unknown_concepts_warn():
+    vessel = make_rdf_vessel()
+    vessel.panels["P1"].function_type = "MADE UP: Thing"
+    vessel.panels["P1"].tightness = "Leaky"
+    g, warnings = _build(vessel)
+    assert (PANEL, OCXO.functionType, OCXF.MADE_UP_Thing) in g
+    assert (PANEL, OCXO.tightness, None) not in g
+    assert sorted(warnings) == [
+        "function type 'MADE UP: Thing' is not in the ocxf vocabulary on panel P1",
+        "unknown tightness 'Leaky' on panel P1",
+    ]
+
+
+def test_geometry_limits_are_skipped_silently():
+    vessel = make_rdf_vessel()
+    vessel.panels["P1"].limited_by.append(IrLimitedByRef("SurfaceRef", "SURF1"))
+    g, warnings = _build(vessel)
+    assert set(g.objects(PANEL, OCXO.limitedBy)) == {SEAM, STIFFENER}
+    assert warnings == []
+
+
+def test_no_blank_nodes():
+    g, _ = _build()
+    assert not any(isinstance(term, BNode) for triple in g for term in triple)
