@@ -16,9 +16,9 @@ from ocx_model_core.model.ir import (
     Quantity,
     Ref,
 )
-from ocx_rdf.engine import build_engineering_graph
+from ocx_rdf.engine import build_engineering_graph, iter_objects
 from ocx_rdf.iris import IriPolicy
-from ocx_rdf.mapping import all_terms
+from ocx_rdf.mapping import MAPPING, all_terms
 from ocx_rdf.namespaces import OCXF, OCXO
 from rdflib import RDF, RDFS, BNode, Graph, Literal, URIRef
 
@@ -64,8 +64,20 @@ def test_panel_topology_and_concepts():
     assert set(g.objects(PANEL, OCXO.limitedBy)) == {SEAM, STIFFENER}
     assert (PANEL, OCXO.functionType, OCXF.DECK_Cargo_deck) in g
     assert (PANEL, OCXO.tightness, OCXO.WaterTight) in g
-    assert (COMPARTMENT, OCXO.boundedBy, PANEL) in g
     assert (COMPARTMENT, OCXO.compartmentPurpose, Literal("Ballast")) in g
+
+
+def test_compartment_faces_are_not_mapped():
+    g, warnings = _build()  # the fixture face ref happens to match the panel
+    assert (None, OCXO.boundedBy, None) not in g
+    assert warnings == []
+
+    vessel = make_rdf_vessel()
+    vessel.compartments["C1"].face_refs = [Ref("CF1", "some-face-guid")]  # as the builder writes
+    g, warnings = _build(vessel)
+    assert (None, OCXO.boundedBy, None) not in g
+    assert warnings == []
+    assert OCXO.boundedBy not in all_terms()
 
 
 def test_plate_and_stiffener_properties():
@@ -108,6 +120,26 @@ def test_unresolved_reference_warns_and_writes_no_triple():
     g, warnings = _build(vessel)
     assert (STIFFENER, OCXO.hasSection, None) not in g
     assert warnings == ["unresolved reference 'NOPE' on stiffener ST1"]
+
+
+@pytest.mark.parametrize("local_ref", ["NOPE", ""])
+def test_reference_falls_back_to_the_guid(local_ref):
+    vessel = make_rdf_vessel()
+    vessel.plates["PL1"].material_ref = Ref(local_ref, "G-MAT-1")
+    g, warnings = _build(vessel)
+    assert (PLATE, OCXO.hasMaterial, MATERIAL) in g
+    assert warnings == []
+
+
+def test_guid_aliased_catalogue_entry_is_visited_once():
+    vessel = make_rdf_vessel()
+    vessel.sections["G-ALIAS"] = vessel.sections["S1"]  # the builder also keys sections by GUID
+    vessel.sections["S1"].height = Quantity(1.0, "Ubad")
+    g, warnings = _build(vessel)
+    assert warnings == ["unknown unit 'Ubad' on section S1"]
+    assert (SECTION, OCXO.sectionWidth, dec("0.012000")) in g
+    sections = next(km for km in MAPPING if km.kind == "section")
+    assert list(iter_objects(vessel, sections)) == [vessel.sections["S1"]]
 
 
 def test_unknown_unit_warns_and_writes_no_triple():

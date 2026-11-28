@@ -128,11 +128,8 @@ MAPPING: tuple[KindMap, ...] = (
         "compartment",
         "compartments",
         OCXO.Compartment,
-        (
-            _LABEL,
-            _lit("compartment_purpose", OCXO.compartmentPurpose),
-            _ref("face_refs", OCXO.boundedBy),
-        ),
+        # Faces are not mapped: a face ref identifies the face itself, not a bounding panel.
+        (_LABEL, _lit("compartment_purpose", OCXO.compartmentPurpose)),
     ),
     KindMap("physical_space", "physical_spaces", OCXO.PhysicalSpace, (_LABEL,)),
     KindMap(

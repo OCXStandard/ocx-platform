@@ -12,7 +12,7 @@ from rdflib.namespace import XSD
 
 from ocx_rdf.concepts import function_concept, known_function_concepts, tightness_concept
 from ocx_rdf.iris import IriPolicy
-from ocx_rdf.mapping import MAPPING, FieldMap, V
+from ocx_rdf.mapping import MAPPING, FieldMap, KindMap, V
 from ocx_rdf.namespaces import OCXO
 
 _NOT_DECIMAL = frozenset({"NaN", "Infinity", "-Infinity"})
@@ -27,6 +27,13 @@ def _get(obj: Any, path: str) -> Any:
     return obj
 
 
+def iter_objects(vessel: IrVessel, kind_map: KindMap) -> Iterator[Any]:
+    """Yield each distinct object of a mapped collection once, skipping GUID-alias keys."""
+    for key, obj in getattr(vessel, kind_map.collection).items():
+        if key == obj.id:
+            yield obj
+
+
 class _Engine:
     def __init__(self, vessel: IrVessel, policy: IriPolicy, warn: Callable[[str], None]) -> None:
         self.vessel = vessel
@@ -37,7 +44,7 @@ class _Engine:
         self._by_id: dict[str, URIRef] = {}
         self._by_guid: dict[str, URIRef] = {}
         for km in MAPPING:
-            for obj in getattr(vessel, km.collection).values():
+            for obj in iter_objects(vessel, km):
                 iri = policy.for_obj(obj)
                 self._by_id.setdefault(obj.id, iri)
                 guid = getattr(obj, "guidref", None)
@@ -53,7 +60,7 @@ class _Engine:
         if self.vessel.name:
             graph.add((model, RDFS.label, Literal(self.vessel.name)))
         for km in MAPPING:
-            for obj in getattr(self.vessel, km.collection).values():
+            for obj in iter_objects(self.vessel, km):
                 self._current = f"{km.kind} {obj.id}"
                 subject = self.policy.for_obj(obj)
                 graph.add((subject, RDF.type, km.class_for(obj)))
