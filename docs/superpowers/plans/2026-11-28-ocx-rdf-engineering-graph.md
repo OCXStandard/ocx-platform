@@ -1765,8 +1765,6 @@ Expected: FAIL with `FileNotFoundError` for `ocxo.ttl`
     rdfs:comment "Descriptive classes and properties for OCX hull structure models. Quantities are SI decimals." ;
     owl:versionInfo "0.1.0" .
 
-qudt:unit a owl:AnnotationProperty .
-
 # --- classes -----------------------------------------------------------------
 
 ocxo:StructuralConcept a owl:Class ; rdfs:label "Structural concept" .
@@ -1849,44 +1847,44 @@ ocxo:grade a owl:DatatypeProperty ; rdfs:domain ocxo:Material ; rdfs:range xsd:s
 ocxo:axis a owl:DatatypeProperty ; rdfs:domain ocxo:RefPlane ; rdfs:range xsd:string ;
     rdfs:label "axis" ; rdfs:comment "X, Y or Z: the axis the reference plane is normal to." .
 
-ocxo:thickness a owl:DatatypeProperty ; rdfs:range xsd:decimal ; qudt:unit unit:M ;
+ocxo:thickness a owl:DatatypeProperty ; rdfs:range xsd:decimal ; qudt:hasUnit unit:M ;
     rdfs:label "thickness" .
-ocxo:dryWeight a owl:DatatypeProperty ; rdfs:range xsd:decimal ; qudt:unit unit:KiloGM ;
+ocxo:dryWeight a owl:DatatypeProperty ; rdfs:range xsd:decimal ; qudt:hasUnit unit:KiloGM ;
     rdfs:label "dry weight" ; rdfs:comment "Exporter-declared moulded dry weight." .
 ocxo:referenceLocation a owl:DatatypeProperty ; rdfs:domain ocxo:RefPlane ;
-    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "reference location" .
+    rdfs:range xsd:decimal ; qudt:hasUnit unit:M ; rdfs:label "reference location" .
 
 ocxo:density a owl:DatatypeProperty ; rdfs:domain ocxo:Material ; rdfs:range xsd:decimal ;
-    qudt:unit unit:KiloGM-PER-M3 ; rdfs:label "density" .
+    qudt:hasUnit unit:KiloGM-PER-M3 ; rdfs:label "density" .
 ocxo:yieldStress a owl:DatatypeProperty ; rdfs:domain ocxo:Material ; rdfs:range xsd:decimal ;
-    qudt:unit unit:PA ; rdfs:label "yield stress" .
+    qudt:hasUnit unit:PA ; rdfs:label "yield stress" .
 ocxo:ultimateStress a owl:DatatypeProperty ; rdfs:domain ocxo:Material ; rdfs:range xsd:decimal ;
-    qudt:unit unit:PA ; rdfs:label "ultimate stress" .
+    qudt:hasUnit unit:PA ; rdfs:label "ultimate stress" .
 ocxo:youngsModulus a owl:DatatypeProperty ; rdfs:domain ocxo:Material ; rdfs:range xsd:decimal ;
-    qudt:unit unit:PA ; rdfs:label "Young's modulus" .
+    qudt:hasUnit unit:PA ; rdfs:label "Young's modulus" .
 ocxo:poissonRatio a owl:DatatypeProperty ; rdfs:domain ocxo:Material ; rdfs:range xsd:decimal ;
-    qudt:unit unit:UNITLESS ; rdfs:label "Poisson ratio" .
+    qudt:hasUnit unit:UNITLESS ; rdfs:label "Poisson ratio" .
 
 ocxo:sectionHeight a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
-    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "section height" .
+    rdfs:range xsd:decimal ; qudt:hasUnit unit:M ; rdfs:label "section height" .
 ocxo:sectionWidth a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
-    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "section width" .
+    rdfs:range xsd:decimal ; qudt:hasUnit unit:M ; rdfs:label "section width" .
 ocxo:wallThickness a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
-    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "wall thickness" .
+    rdfs:range xsd:decimal ; qudt:hasUnit unit:M ; rdfs:label "wall thickness" .
 ocxo:webThickness a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
-    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "web thickness" .
+    rdfs:range xsd:decimal ; qudt:hasUnit unit:M ; rdfs:label "web thickness" .
 ocxo:flangeThickness a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
-    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "flange thickness" .
+    rdfs:range xsd:decimal ; qudt:hasUnit unit:M ; rdfs:label "flange thickness" .
 ocxo:flangeWidth a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
-    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "flange width" .
+    rdfs:range xsd:decimal ; qudt:hasUnit unit:M ; rdfs:label "flange width" .
 ocxo:diameter a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
-    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "diameter" .
+    rdfs:range xsd:decimal ; qudt:hasUnit unit:M ; rdfs:label "diameter" .
 ocxo:overshoot a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
-    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "overshoot" .
+    rdfs:range xsd:decimal ; qudt:hasUnit unit:M ; rdfs:label "overshoot" .
 ocxo:legLength a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
-    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "leg length" .
+    rdfs:range xsd:decimal ; qudt:hasUnit unit:M ; rdfs:label "leg length" .
 ocxo:legThickness a owl:DatatypeProperty ; rdfs:domain ocxo:CrossSection ;
-    rdfs:range xsd:decimal ; qudt:unit unit:M ; rdfs:label "leg thickness" .
+    rdfs:range xsd:decimal ; qudt:hasUnit unit:M ; rdfs:label "leg thickness" .
 
 # --- conversion provenance (meta graph) --------------------------------------
 

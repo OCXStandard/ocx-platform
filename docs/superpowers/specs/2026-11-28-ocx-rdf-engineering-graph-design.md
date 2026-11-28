@@ -294,7 +294,7 @@ IDs, both `--manifest` and `--key`) · `3` cannot write output.
 
 - **`ocxo.ttl`** — the classes and properties in the coverage table, the
   tightness individuals, `ocxo:WatertightPanel` as in the proposal. OWL 2 RL
-  only. Each quantity property carries `qudt:unit` (m, Pa, kg, kg/m³).
+  only. Each quantity property carries `qudt:hasUnit` (m, Pa, kg, kg/m³).
   `owl:versionInfo` matches `ocxo:ontologyVersion`.
 - **`ocxf.ttl`** — one `skos:Concept` per `functionType` enumeration value in
   the vendored OCX 3.2.0 XSD, `skos:prefLabel` = the original value,

@@ -16,7 +16,7 @@ from tests.integrity_fixtures import KEY
 from tests.rdf_fixtures import make_rdf_vessel
 
 SOURCE = {"file": "m.3docx", "sha256": "ab" * 32, "schema_version": "3.1.0"}
-QUDT_UNIT = URIRef("http://qudt.org/schema/qudt/unit")
+QUDT_UNIT = URIRef("http://qudt.org/schema/qudt/hasUnit")
 UNIT = Namespace("http://qudt.org/vocab/unit/")
 
 
