@@ -192,6 +192,7 @@ class OcxV3Builder(IOcxBuilder):
         ir = IrVessel(
             id=vessel_id,
             name=vessel_name,
+            guidref=getattr(vessel_raw, "guidref", None),
             schema_version=schema_version,
         )
 

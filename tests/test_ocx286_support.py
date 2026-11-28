@@ -131,6 +131,7 @@ class Test286EndToEnd:
 
         assert ir.schema_version == "2.8.6"
         assert ir.name == "TestVessel"
+        assert ir.guidref == "{00000000-0000-0000-0000-000000000001}"
         # Vessel-level structural parts
         assert set(ir.panels) == {"panel1", "panel2"}
         assert set(ir.plates) == {"plate1"}

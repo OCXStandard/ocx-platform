@@ -400,9 +400,14 @@ class IrVessel:
 
     All dicts are keyed by the component's ``id`` field.  Builders are
     responsible for detecting and logging duplicate ids.
+
+    ``id`` is the document-local XML id of the Vessel element; ``guidref``
+    is its GUIDRef exactly as written in the file (``None`` when absent)
+    and is the only globally unique identity of the model.
     """
     id: str
     name: str | None = None
+    guidref: str | None = None
     schema_version: str = "unknown"
 
     # --- unit registry (keyed by OCX unit id, e.g. 'Umm') ---

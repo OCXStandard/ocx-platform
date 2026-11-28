@@ -66,6 +66,30 @@ class TestOcxV3BuilderContract:
         with pytest.raises(ValueError, match="no <Vessel>"):
             b.build(FakeRoot())
 
+    def test_build_carries_the_vessel_guidref(self):
+        class FakeVessel:
+            id = "nplcid1"
+            name = "Ship"
+            guidref = "{5A2B5C8F-83C0-4179-96AF-45E4278D954B}"
+
+        class FakeRoot:
+            schema_version = "3.1.0"
+            vessel = FakeVessel()
+
+        ir = OcxV3Builder().build(FakeRoot())
+        assert ir.id == "nplcid1"
+        assert ir.guidref == "{5A2B5C8F-83C0-4179-96AF-45E4278D954B}"
+
+    def test_build_without_vessel_guidref_is_none(self):
+        class FakeVessel:
+            id = "V1"
+
+        class FakeRoot:
+            schema_version = "3.1.0"
+            vessel = FakeVessel()
+
+        assert OcxV3Builder().build(FakeRoot()).guidref is None
+
 
 class TestOcxV3BuilderFromStub:
     """Builder primitive helper unit tests."""
@@ -433,3 +457,14 @@ class TestBuildBracketGeometry:
         assert ir.outer_contour is None
         assert ir.plane is None
         assert ir.offset is None
+
+
+def test_real_model_vessel_guidref_is_read():
+    from pathlib import Path
+
+    from tests.conftest import _build_session
+
+    model = Path(__file__).resolve().parent / "data" / "integrity" / "TR02_TC01_ai3dx.3docx"
+    _, ir = _build_session(str(model))
+    assert ir.id == "nplcid1"
+    assert ir.guidref == "5a2b5c8f-83c0-4179-96af-45e4278d954b"
