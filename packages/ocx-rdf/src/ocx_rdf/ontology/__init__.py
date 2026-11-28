@@ -1,0 +1,1 @@
+"""Ontology artefacts (Turtle) shipped as package data."""
