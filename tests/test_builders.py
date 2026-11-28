@@ -468,3 +468,9 @@ def test_real_model_vessel_guidref_is_read():
     _, ir = _build_session(str(model))
     assert ir.id == "nplcid1"
     assert ir.guidref == "5a2b5c8f-83c0-4179-96af-45e4278d954b"
+
+
+def test_ir_vessel_positional_arguments_are_id_name_schema_version():
+    vessel = IrVessel("V1", "Ship", "3.1.0")
+    assert vessel.schema_version == "3.1.0"
+    assert vessel.guidref is None

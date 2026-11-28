@@ -407,7 +407,6 @@ class IrVessel:
     """
     id: str
     name: str | None = None
-    guidref: str | None = None
     schema_version: str = "unknown"
 
     # --- unit registry (keyed by OCX unit id, e.g. 'Umm') ---
@@ -464,6 +463,9 @@ class IrVessel:
     # --- integrity report populated by builder ---
     duplicate_ids: list[str] = field(default_factory=list)
     dangling_refs: list[str] = field(default_factory=list)
+
+    # --- vessel GUIDRef; last so positional construction is unchanged ---
+    guidref: str | None = None
 
     # ------------------------------------------------------------------
     # Convenience look-up helpers
