@@ -677,7 +677,7 @@ requires-dist = [
     { name = "loguru", specifier = ">=0.7" },
     { name = "ocx-integrity", editable = "packages/ocx-integrity" },
     { name = "ocx-model-core", editable = "packages/ocx-model-core" },
-    { name = "rdflib", specifier = ">=7.0" },
+    { name = "rdflib", specifier = ">=7.6" },
     { name = "typer", specifier = ">=0.9" },
 ]
 

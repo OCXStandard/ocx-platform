@@ -7,7 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "ocx-model-core>=0.7.1,<0.8",
     "ocx-integrity>=0.3.1,<0.4",
-    "rdflib>=7.0",
+    "rdflib>=7.6",
     "typer>=0.9",
     "loguru>=0.7",
 ]
