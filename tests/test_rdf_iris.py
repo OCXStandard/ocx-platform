@@ -112,3 +112,9 @@ def test_for_vessel_reads_id_and_guidref():
     assert IriPolicy.for_vessel(with_guid).model == URIRef(GUID_MODEL)
     # An IrVessel from an older ocx-model-core has no ``guidref`` attribute.
     assert IriPolicy.for_vessel(SimpleNamespace(id="V1")).model == URIRef(MODEL)
+
+
+def test_nil_vessel_guid_is_not_an_identity():
+    policy = IriPolicy("V1", "{00000000-0000-0000-0000-000000000000}")
+    assert policy.model == URIRef(MODEL)
+    assert policy.warnings() == [NO_VESSEL_GUID]

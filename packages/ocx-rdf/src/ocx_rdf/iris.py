@@ -29,6 +29,8 @@ class IriPolicy:
 
     def __init__(self, vessel_id: str, vessel_guid: str | None = None) -> None:
         canonical = _uuid(vessel_guid) if vessel_guid else None
+        if canonical == str(uuid.UUID(int=0)):
+            canonical = None  # a placeholder, shared by every model that carries it
         self._model_from_guid = canonical is not None
         self.model = URIRef(MODEL_BASE + (canonical or quote(vessel_id, safe="")))
         self._without_guid: set[str] = set()
