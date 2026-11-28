@@ -4,17 +4,28 @@ from __future__ import annotations
 
 import copy
 from datetime import UTC, datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
-from ocx_integrity import DuplicatePartIdError, Manifest, build_manifest
+from ocx_integrity import (
+    DuplicatePartIdError,
+    Manifest,
+    build_manifest,
+    check_bundle,
+    hash_vessel,
+    prove,
+)
+from ocx_integrity.manifest import source_info
 from ocx_rdf import convert_vessel, format_for, write_dataset
 from ocx_rdf.errors import ManifestMismatchError
+from ocx_rdf.iris import IriPolicy
 from ocx_rdf.namespaces import OCXI, OCXO
 from rdflib import RDF, BNode, Dataset, Literal, URIRef
 from rdflib.namespace import PROV, XSD
 
+from tests.conftest import _build_session
 from tests.integrity_fixtures import KEY
-from tests.rdf_fixtures import MODEL, make_rdf_vessel
+from tests.rdf_fixtures import MODEL, PLATE_UUID, make_rdf_vessel
 
 SOURCE = {"file": "m.3docx", "sha256": "ab" * 32, "schema_version": "3.1.0"}
 NOW = datetime(2026, 11, 28, 12, 0, 0, tzinfo=UTC)
@@ -205,6 +216,77 @@ def test_duplicate_part_ids_raise_without_a_manifest():
     vessel.plates["PL2"] = twin
     with pytest.raises(DuplicatePartIdError):
         convert_vessel(vessel, source=SOURCE, now=NOW)
+
+
+REAL_MODEL = Path(__file__).resolve().parent / "data" / "integrity" / "TR02_TC04_ai3dx.3docx"
+MATERIAL_QUANTITIES = {
+    "density": OCXO.density,
+    "yield_stress": OCXO.yieldStress,
+    "ultimate_stress": OCXO.ultimateStress,
+    "youngs_modulus": OCXO.youngsModulus,
+    "poisson_ratio": OCXO.poissonRatio,
+}
+
+
+def _fixture_model():
+    return make_rdf_vessel(), SOURCE
+
+
+def _real_model():
+    _, vessel = _build_session(str(REAL_MODEL))
+    return vessel, source_info(REAL_MODEL, vessel.schema_version)
+
+
+def _decimals(graph, subject, prop) -> list[str]:
+    """Lexical forms of the ``xsd:decimal`` values of ``prop`` on ``subject``."""
+    values = list(graph.objects(subject, prop))
+    assert all(value.datatype == XSD.decimal for value in values)
+    return [str(value) for value in values]
+
+
+@pytest.mark.parametrize("load", [_fixture_model, _real_model], ids=["fixture", "TR02_TC04"])
+def test_si_literals_equal_the_hashed_canonical_records(load):
+    vessel, source = load()
+    hashed = hash_vessel(vessel, KEY)
+    result = convert_vessel(vessel, source=source, now=NOW)
+    eng, _, _ = _graphs(result)
+    policy = IriPolicy.for_vessel(vessel)
+    plates = {pid: part for pid, part in hashed.parts.items() if part.kind == "plate"}
+    assert plates
+    compared = 0
+    for pid, part in plates.items():
+        plate = policy.part(pid, part.id_source)
+        assert _decimals(eng, plate, OCXO.thickness) == [part.records["scantlings"]["thickness"]]
+        weight = part.records["physical"]["mass_properties"]["moulded_dry_weight"]
+        assert _decimals(eng, plate, OCXO.dryWeight) == [weight]
+        # The material record is inlined in the part; the graph holds it on the material node.
+        record = part.records["material"]["material"]
+        (material,) = eng.objects(plate, OCXO.hasMaterial)
+        for key, prop in MATERIAL_QUANTITIES.items():
+            expected = [record[key]] if key in record else []
+            assert _decimals(eng, material, prop) == expected
+            compared += len(expected)
+    assert compared >= 2 * len(plates)
+
+
+def test_disclosed_record_equals_the_graph_and_proves_the_part_state():
+    vessel = make_rdf_vessel()
+    manifest = build_manifest(vessel, KEY)
+    result = convert_vessel(vessel, source=SOURCE, manifest=manifest, verified=True, now=NOW)
+    eng, integrity, _ = _graphs(result)
+    part_id = PLATE_UUID.upper()
+    plate = URIRef(f"urn:uuid:{PLATE_UUID}")
+
+    bundle = prove(vessel, manifest, KEY, part_id, ["scantlings"])
+    assert check_bundle(bundle, root=manifest.root).valid
+    disclosed = bundle.disclosed["scantlings"]["record"]["thickness"]
+    assert disclosed == "0.012000"
+    assert _decimals(eng, plate, OCXO.thickness) == [disclosed]
+
+    (state,) = integrity.subjects(OCXI.stateOf, plate)
+    assert (state, RDF.type, OCXI.PartState) in integrity
+    assert str(state).endswith(f"/{manifest.parts[part_id].part_hash}")
+    assert set(integrity.objects(result.revision, OCXI.merkleRoot)) == {Literal(bundle.root)}
 
 
 def test_dataset_has_no_blank_nodes():
