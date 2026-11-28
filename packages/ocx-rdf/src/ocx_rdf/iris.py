@@ -1,0 +1,73 @@
+"""IRI policy: every IRI the mapper mints is built here."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+from urllib.parse import quote
+
+from ocx_integrity.records.common import part_id
+from rdflib import URIRef
+
+from ocx_rdf.namespaces import MODEL_BASE, STATE_BASE
+
+
+def _uuid(text: str) -> str | None:
+    """Canonical lowercase UUID, or ``None`` when ``text`` is not a UUID."""
+    try:
+        return str(uuid.UUID(text.strip().strip("{}")))
+    except ValueError:
+        return None
+
+
+class IriPolicy:
+    """Mints model, part, state, revision and graph IRIs for one vessel."""
+
+    def __init__(self, vessel_id: str) -> None:
+        self.model = URIRef(MODEL_BASE + quote(vessel_id, safe=""))
+        self._without_guid: set[str] = set()
+        self._invalid_guid: set[str] = set()
+
+    def part(self, pid: str, id_source: str) -> URIRef:
+        """IRI for an integrity part ID (``id_source``: guid / xml_id / vessel)."""
+        if id_source == "vessel":
+            return self.model
+        if id_source == "guid":
+            canonical = _uuid(pid)
+            if canonical is not None:
+                return URIRef(f"urn:uuid:{canonical}")
+            self._invalid_guid.add(pid)
+        else:
+            self._without_guid.add(pid)
+        return URIRef(f"{self.model}/id/{quote(pid, safe='')}")
+
+    def for_obj(self, obj: Any) -> URIRef:
+        """IRI for an IR object, using the same rule as the integrity manifest."""
+        return self.part(*part_id(obj))
+
+    @staticmethod
+    def state(part_hash: str) -> URIRef:
+        return URIRef(STATE_BASE + part_hash)
+
+    def revision(self, root: str | None, file_sha256: str) -> URIRef:
+        tail = root if root is not None else f"file-{file_sha256}"
+        return URIRef(f"{self.model}/rev/{tail}")
+
+    @staticmethod
+    def graph(revision: URIRef, name: str) -> URIRef:
+        return URIRef(f"{revision}/{name}")
+
+    def warnings(self) -> list[str]:
+        """Summary warnings for the IRIs minted so far."""
+        out = []
+        if self._without_guid:
+            out.append(
+                f"{len(self._without_guid)} part(s) have no GUID; "
+                "their IRIs are not stable across exports"
+            )
+        if self._invalid_guid:
+            out.append(
+                f"{len(self._invalid_guid)} GUID(s) are not valid UUIDs; "
+                "model-local IRIs were used"
+            )
+        return out
