@@ -42,7 +42,17 @@ def convert_vessel(
     ``verified`` is true only when ``manifest`` was built from the key for this
     very vessel; it is ignored when ``manifest`` is ``None``.
 
-    Raises ``DuplicatePartIdError`` or ``ManifestMismatchError``.
+    Raises:
+        ocx_integrity.DuplicatePartIdError: two objects of the model share an
+            integrity part ID (with or without ``manifest``).
+        ocx_integrity.IntegrityError: two parts of ``manifest`` share a part hash.
+        ManifestMismatchError: ``manifest`` and the model differ in their part
+            IDs, or in a part's kind or id source.
+
+    ``manifest`` is checked whether or not ``verified`` is set. Only
+    ``ManifestMismatchError`` is an ``RdfError``; ``DuplicatePartIdError`` is a
+    subclass of ``IntegrityError``, so ``except (RdfError, IntegrityError)``
+    catches all three.
     """
     warnings: list[str] = []
     part_ids = model_part_ids(vessel)

@@ -182,10 +182,22 @@ write_dataset(result.dataset, "model.nq", "nquads")
 ```
 
 Pass `verified=True` only when the manifest was built from the key for this
-very vessel. For a manifest loaded from a file, leave it `False`;
-`convert_vessel` then checks the manifest against the model and raises
-`ManifestMismatchError` on a difference. Without `manifest`, no integrity
-graph is written.
+very vessel. For a manifest loaded from a file, leave it `False`. Without
+`manifest`, no integrity graph is written.
+
+`convert_vessel` raises:
+
+- `ocx_integrity.DuplicatePartIdError` when two objects of the model share
+  an integrity part ID, with or without a manifest.
+- `ocx_integrity.IntegrityError` when two parts of the given manifest share
+  a part hash.
+- `ocx_rdf.ManifestMismatchError` when the given manifest and the model
+  differ in their part IDs, or in a part's `kind` or `id_source`.
+
+A given manifest is checked whether or not `verified` is set. Only
+`ManifestMismatchError` is an `ocx_rdf.RdfError`. `DuplicatePartIdError` is
+a subclass of `ocx_integrity.IntegrityError`, so
+`except (RdfError, IntegrityError)` catches all three.
 
 ## Mapping
 
