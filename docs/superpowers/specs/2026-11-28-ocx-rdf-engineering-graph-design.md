@@ -1,7 +1,7 @@
 # OCX → RDF engineering graph with integrity anchoring — design
 
 **Date:** 2026-11-28
-**Status:** approved (design), pending spec review
+**Status:** implemented
 
 ## Goal
 
@@ -33,7 +33,7 @@ with how this repository already works.
 | Proposal | This design | Why |
 |---|---|---|
 | Object IRI only; revision = file SHA-256 | Stable part IRI **plus** a part-state node `…/state/sha256/{part_hash}`; revision = Merkle root | The part hash is the canonical, provable reference to one exact part content; the stable IRI keeps identity across revisions |
-| IRI from `GUIDRef`, else `id` | Same rule, taken from `ocx_integrity` `part_id()` | Graph IRIs and manifest keys can never drift apart |
+| IRI from `GUIDRef`, else `id` | Same rule, taken from `ocx_integrity` `part_id()`; the model IRI from the Vessel `GUIDRef`, else its `id` | Graph IRIs and manifest keys can never drift apart |
 | RML over XPath, one mapping per schema version | Declarative mapping **table** over the IR | The IR is already schema-neutral (2.8.6–3.2.0), and it is what the hashes are computed from. RML can be published later and tested against this implementation |
 | `xsd:double` SI values | `xsd:decimal` at the `ocx-hash/1` precision | Each literal equals the value in the hashed canonical record, so a disclosure bundle compares to the graph digit for digit |
 | Builds on `ocx-reader`, `ocx-unitsml` | Builds on `ocx-model-core` | Parser, builders and unit registry already exist here |
@@ -91,9 +91,10 @@ ocxi:  https://w3id.org/ocx/integrity#      integrity terms
 
 | Thing | IRI |
 |---|---|
-| Model | `https://w3id.org/ocx/model/{IrVessel.id}` |
-| Part with GUID | `urn:uuid:{guid}` (lowercased, braces stripped) |
-| Part without GUID | `{model}/id/{xml id}`; one summary warning with the count |
+| Model | `https://w3id.org/ocx/model/{vessel GUID}` (canonical lowercase), from `IrVessel.guidref` |
+| Model, vessel without a usable GUID | `https://w3id.org/ocx/model/{percent-encoded IrVessel.id}`; one warning |
+| Part with GUID | `urn:uuid:{guid}` (canonical lowercase) |
+| Part without GUID | `{model}/id/{xml id}`; one summary warning with the count: `N object(s) have no GUID; their IRIs are not stable across exports` (objects include ref planes, materials and sections) |
 | Part state | `https://w3id.org/ocx/state/sha256/{part_hash hex}` |
 | Revision, hashes available | `{model}/rev/{merkle root hex}` |
 | Revision, no hashes | `{model}/rev/file-{sha256 of the .3docx}` |
@@ -112,8 +113,12 @@ Rules:
 - A GUID that is not a syntactically valid UUID falls back to
   `{model}/id/{percent-encoded value}`, also reported as one summary warning.
 - IRI path segments are percent-encoded.
-- `IrVessel` carries no vessel GUID, so the model IRI depends on the vessel
-  XML `id`. This is a known limitation, recorded in the README.
+- The model IRI is built from the Vessel `GUIDRef` (`IrVessel.guidref`). If
+  it is missing, not a valid UUID or the nil UUID, the model IRI falls back
+  to the vessel XML `id`, with the warning `the vessel has no GUID; the model
+  IRI is built from its document-local id and may collide with other models`.
+- Two exports that share a vessel GUID share the model IRI and therefore the
+  `{model}/id/…` namespace of their GUID-less objects. This is by design.
 
 ## Mapping table
 
@@ -125,10 +130,10 @@ engine directly: the vessel node (class and label), and the ref-plane
 the ref plane.
 
 ```python
-FieldMap(field="thickness", prop="thickness", kind=VALUE.QUANTITY)
-FieldMap(field="material_ref", prop="hasMaterial", kind=VALUE.REF)
-FieldMap(field="function_type", prop="functionType", kind=VALUE.CONCEPT, scheme="function")
-FieldMap(field="name", prop=RDFS.label, kind=VALUE.LITERAL)
+FieldMap("thickness", OCXO.thickness, V.QUANTITY)
+FieldMap("material_ref", OCXO.hasMaterial, V.REF)
+FieldMap("function_type", OCXO.functionType, V.CONCEPT, scheme="function")
+FieldMap("name", RDFS.label, V.LITERAL)
 ```
 
 Value kinds:
@@ -284,11 +289,21 @@ ocx-rdf ontology -o DIR
 
 - `--format` defaults from the output suffix (`.trig`, `.nq`), else TriG.
 - The key may also come from `OCX_INTEGRITY_KEY`, as in `ocx-integrity`.
+  `--manifest` wins over the environment key.
+- TriG is written with every typed literal in the quoted
+  `"lexical"^^datatype` form, so exact lexical forms survive (rdflib's
+  shorthand would rewrite `"355000000"^^xsd:decimal` as `355000000.0`). The
+  order of graphs and subjects in TriG is not byte-deterministic.
+- N-Quads lines are sorted: the same input gives the same bytes, apart from
+  the `prov:endedAtTime` timestamp in the meta graph.
+- Files are UTF-8 with LF line endings.
 - `ontology` copies the three Turtle files into `DIR`.
 
 Exit codes: `0` ok · `1` model does not match the manifest · `2` cannot run
 (parse/build failure, bad key, unsupported manifest profile, duplicate part
-IDs, both `--manifest` and `--key`) · `3` cannot write output.
+IDs, both `--manifest` and `--key`, any unexpected internal error) · `3`
+cannot write output. Unexpected errors are logged with a traceback that never
+prints local values, so key material cannot leak.
 
 ## Ontology artefacts
 
