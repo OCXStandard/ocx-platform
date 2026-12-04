@@ -145,7 +145,7 @@ __all__ = [
     "IrPlate", "IrBracket", "IrStiffener", "IrPillar", "IrEdgeReinforcement",
     "IrLimitedByRef", "IrPanel", "IrVessel", "IrHole2DContour",
     "IrSeam", "IrMember", "IrEndCut", "IrFeatureCope", "IrInclination",
-        "IrBracketCope", "IrBracketSupport", "IrCatalogueBracket", "IrBracketCatalogue",
+    "IrBracketCope", "IrBracketSupport", "IrCatalogueBracket", "IrBracketCatalogue",
     # arrangement
     "IrCompartment", "IrPhysicalSpace",
     "IrLiquidCargo", "IrGaseousCargo", "IrBulkCargo", "IrUnitCargo",
