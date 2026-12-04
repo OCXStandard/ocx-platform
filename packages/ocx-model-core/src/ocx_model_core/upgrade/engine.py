@@ -7,7 +7,9 @@ import re
 import sys
 import types
 import typing
+from collections.abc import Sequence
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any
 from xml.etree.ElementTree import QName
 
@@ -16,6 +18,8 @@ from xsdata.formats.dataclass.models.generics import AnyElement, DerivedElement
 
 from ocx_model_core.exeptions import ConversionError
 from ocx_model_core.parsers.dynamic_loader import DeclarationOfOcxImport, DynamicLoader
+from ocx_model_core.upgrade.fillers.api import FillContext, FilledField, Filler
+from ocx_model_core.upgrade.fillers.units import UnitHelper
 from ocx_model_core.upgrade.rules import (
     CHAINED_TARGETS,
     CLASS_RENAMES,
@@ -113,24 +117,32 @@ class Upgrader:
     """Copy a source binding tree into the target binding classes.
 
     Fields are copied by name; :mod:`rules` supplies renames, drops, enum
-    value maps and required-field fills. Any non-empty source field that is
-    neither copied, renamed nor dropped raises :class:`ConversionError`.
+    value maps and required-field fills. Required target fields still
+    missing are offered to the matching *fillers*
+    (:mod:`ocx_model_core.upgrade.fillers`), then synthesized as
+    placeholders. Any non-empty source field that is neither copied,
+    renamed nor dropped raises :class:`ConversionError`.
     """
 
-    def __init__(self, source_version: str, target_version: str = TARGET_VERSION):
+    def __init__(self, source_version: str, target_version: str = TARGET_VERSION,
+                 fillers: Sequence[Filler] = (), units: UnitHelper | None = None):
         self.source_version = source_version
         self.target_version = target_version
         self.same = source_version == target_version
+        self.fillers: tuple[Filler, ...] = tuple(fillers)
+        self.units = units
         self.dropped: list[DroppedField] = []
         self.synthesized: list[SynthesizedField] = []
+        self.filled: list[FilledField] = []
         # A chained target (3.3.0rc1) is reached via its predecessor (3.2.0).
         self._previous: Upgrader | None = None
         if self.same:
             return
         via = CHAINED_TARGETS.get(target_version)
         if via is not None and source_version != via:
-            self._previous = Upgrader(source_version, via)
+            self._previous = Upgrader(source_version, via, fillers=self.fillers)
             source_version = via
+        self.hop_source = source_version
         self.rules = ruleset(source_version, target_version)
         self.src = binding_module(source_version)
         self.dst = binding_module(target_version)
@@ -144,11 +156,16 @@ class Upgrader:
         """Upgrade a binding object (root or any element); same version → unchanged."""
         if self.same:
             return obj
+        if self.units is None:
+            self.units = UnitHelper.from_units_ml(getattr(obj, "units_ml", None))
         if self._previous is not None:
+            self._previous.units = self.units
             obj = self._previous.upgrade(obj)
             self.dropped[:0] = self._previous.dropped
             self.synthesized[:0] = self._previous.synthesized
+            self.filled[:0] = self._previous.filled
             self._previous.dropped, self._previous.synthesized = [], []
+            self._previous.filled = []
         out = self._value(obj, None, type(obj).__name__, (None, False))
         if hasattr(out, "schema_version"):
             out.schema_version = self.target_version
@@ -301,6 +318,37 @@ class Upgrader:
             return "Um" if fname == "unit" else ""
         raise ConversionError(f"{path}: cannot synthesize a {c!r} value")
 
+    def _run_fillers(self, obj: Any, cls: type, kw: dict[str, Any], missing: list[str],
+                     path: str, here: Owner) -> None:
+        """Let matching fillers supply *missing* required fields into *kw*."""
+        names = {c.__name__ for c in cls.__mro__}
+        for filler in self.fillers:
+            left = tuple(n for n in missing if n not in kw)
+            if not left:
+                return
+            if names.isdisjoint(filler.targets):
+                continue
+            ctx = FillContext(obj, MappingProxyType(dict(kw)), left, cls, path, here[0],
+                              self.hop_source, self.target_version, self.units)
+            try:
+                result = filler.fill(ctx)
+            except Exception as exc:  # a plugin never fails a conversion
+                logger.warning("Filler {} failed at {}: {}", filler.name, path, exc)
+                continue
+            for warning in result.warnings:
+                logger.warning("Filler {} at {}: {}", filler.name, path, warning)
+            for name, value in result.values.items():
+                if name not in left or value is None:
+                    logger.debug("Filler {}: {}.{} is not missing; value ignored",
+                                 filler.name, cls.__name__, name)
+                    continue
+                kw[name] = value
+                shown = (f"{value.numericvalue} {value.unit}"
+                         if hasattr(value, "numericvalue") else str(value)[:200])
+                self.filled.append(FilledField(
+                    path, here[0], here[1], cls.__name__, name, shown, filler.name,
+                    result.notes.get(name, ""), tuple(result.warnings)))
+
     def _dataclass(self, obj: Any, hint: Any, path: str, owner: Owner) -> Any:
         cls = self._target_class(obj, hint, path)
         own_id = getattr(obj, "id", None)
@@ -348,6 +396,7 @@ class Upgrader:
             if drop.silent_if is not None and drop.silent_if(obj):
                 continue
             self._report_drop(path, here, type(obj).__name__, f.name, val, drop.reason)
+        missing: list[str] = []
         for f in dataclasses.fields(cls):
             if f.init and f.name not in kw and self._required(cls, f):
                 fill = next((self.rules.fills[(c.__name__, f.name)] for c in cls.__mro__
@@ -355,9 +404,14 @@ class Upgrader:
                 if fill is not None:
                     kw[f.name] = fill
                     continue
-                kw[f.name] = self._synthesize(th[f.name], f.name, f"{path}/{f.name}")
-                self.synthesized.append(
-                    SynthesizedField(path, here[0], here[1], cls.__name__, f.name))
+                missing.append(f.name)
+        if missing and self.fillers:
+            self._run_fillers(obj, cls, kw, missing, path, here)
+        for name in missing:
+            if name in kw:
+                continue
+            kw[name] = self._synthesize(th[name], name, f"{path}/{name}")
+            self.synthesized.append(SynthesizedField(path, here[0], here[1], cls.__name__, name))
         try:
             return cls(**kw)
         except TypeError as exc:
