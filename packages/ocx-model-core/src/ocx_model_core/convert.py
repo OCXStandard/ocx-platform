@@ -78,8 +78,9 @@ class ConversionSession:
         self._stats = self._serializer.serialize(self.ir, self.baseline, skeleton)
         xml = XmlSerializer(config=SerializerConfig(indent="  ")).render(
             skeleton, ns_map={"ocx": type(skeleton).Meta.namespace, "unitsml": _UNITSML_NS})
-        return restore_choice_order(self.source_xml, xml.encode("utf-8"),
-                                    target_xsds(self.target_version), self._element_renames)
+        ordered = restore_choice_order(self.source_xml, xml.encode("utf-8"),
+                                       target_xsds(self.target_version), self._element_renames)
+        return self._serializer.postprocess(ordered)
 
     def write(self, dst: str | Path, validate: bool = True,
               force: bool = False) -> ConversionResult:

@@ -4,13 +4,16 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from lxml import etree
 from ocx_model_core.builders.factory import get_builder
+from ocx_model_core.catalogue import build_bracket_catalogue
 from ocx_model_core.convert import convert, open_conversion
 from ocx_model_core.model.ir import Quantity
 from ocx_model_core.parsers.parser import OcxParser
 from ocx_model_core.serializers.factory import latest_version
+from ocx_model_core.validation.schema import validate_schema
 
-from tests.ocx310_bracket_fixtures import write_model_310_with_brackets
+from tests.ocx310_bracket_fixtures import CATALOGUED, NON_ORTHOGONAL, write_model_310_with_brackets
 
 CONVERT_MODELS = sorted((Path(__file__).parent / "data" / "convert").glob("*.3docx"))
 
@@ -55,3 +58,45 @@ def test_bracket_thickness_edit_on_330rc1_target(model, tmp_path):
     _, ir = _ir(tmp_path / "edited.3docx")
     assert ir.brackets["BKA1"].thickness == Quantity(12.0, "u2")
     assert ir.brackets["BKA1"].offset == Quantity(5.0, "u2")
+
+
+NS = "https://3docx.org/fileadmin//ocx_schema//V330rc1//OCX_Schema.xsd"
+
+
+def _write_catalogued(model: Path, out: Path):
+    session = open_conversion(model, target="3.3.0rc1")
+    report = build_bracket_catalogue(session.ir)
+    return report, session.write(out)
+
+
+def test_catalogue_conversion_is_valid_and_round_trips(model, tmp_path):
+    out = tmp_path / "catalogue.3docx"
+    report, result = _write_catalogued(model, out)
+    assert result.valid is True, result.error_count
+    assert result.overlaid >= len(CATALOGUED)
+    assert [e.instances for e in report.entries] == [("BKA1", "BKA2"), ("BKB1",)]
+    assert [(s.id, s.reason) for s in report.skipped] == [(NON_ORTHOGONAL, "non_orthogonal")]
+    assert validate_schema(out).valid
+    _, ir = _ir(out)
+    assert list(ir.bracket_catalogue.brackets) == ["cbkt_1", "cbkt_2"]
+    for bid in CATALOGUED:
+        b = ir.brackets[bid]
+        assert b.parameters_from_catalogue is True
+        assert b.transformation is not None
+        assert [s.position for s in b.supports] == [1, 2, 3]
+    assert ir.brackets["BKA2"].catalogue_bracket_ref.local_ref == "cbkt_1"
+    assert ir.brackets["BKB1"].arm_length_u == Quantity(400.0, "u2")
+    assert ir.brackets[NON_ORTHOGONAL].catalogue_bracket_ref is None
+    assert ir.brackets[NON_ORTHOGONAL].origin is not None
+
+
+def test_catalogue_instances_use_branch_two_element_order(model, tmp_path):
+    out = tmp_path / "catalogue.3docx"
+    _write_catalogued(model, out)
+    tree = etree.parse(str(out))
+    bracket = tree.find(f".//{{{NS}}}Bracket[@id='BKA1']")
+    assert [etree.QName(c).localname for c in bracket] == [
+        "MassProperties", "CatalogueBracketRef", "Transformation", "PlateMaterial", "Offset",
+        "OuterContour", "Support1Limit", "Support2Limit", "Support3Limit"]
+    plain = tree.find(f".//{{{NS}}}Bracket[@id='{NON_ORTHOGONAL}']")
+    assert plain.find(f"{{{NS}}}BracketParameters") is not None

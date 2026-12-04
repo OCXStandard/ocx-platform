@@ -37,3 +37,7 @@ class IOcxSerializer(ABC):
         built; only fields whose value differs from the baseline are
         written, ids missing from *ir* are deleted and new ids are added.
         """
+
+    def postprocess(self, xml: bytes) -> bytes:
+        """Fix up the serialized document (after choice-order restore)."""
+        return xml
