@@ -137,3 +137,13 @@ def test_missing_inputs_return_empty_result():
     ctx = _ctx()
     ctx = FillContext(**{**ctx.__dict__, "values": {"height": ctx.values["height"]}})
     assert HpBulbFlatFiller().fill(ctx).values == {}
+
+
+def test_unreadable_radius_input_keeps_angle():
+    ctx = _ctx()
+    values = dict(ctx.values, height=M.Height(numericvalue=0.2, unit="Uxx"))
+    ctx = FillContext(**{**ctx.__dict__, "values": values})
+    res = HpBulbFlatFiller().fill(ctx)
+    assert "bulb_angle" in res.values
+    assert "bulb_outer_radius" not in res.values
+    assert any("BulbOuterRadius" in w for w in res.warnings)

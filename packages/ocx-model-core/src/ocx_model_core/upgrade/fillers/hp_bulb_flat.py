@@ -75,12 +75,16 @@ class HpBulbFlatFiller:
             res.notes["bulb_angle"] = f"{ANGLE_DEG:g} deg (HP standard bulb angle)"
         if "bulb_outer_radius" not in ctx.missing:
             return res
-        b, t = mm(height), mm(web)
-        width = ctx.values.get("width") or ctx.values.get("flange_width")
-        if width is None:
-            c, origin = catalogue_c(b), "; c from catalogue (no width)"
-        else:
-            c, origin = mm(width) - t, ""
+        try:
+            b, t = mm(height), mm(web)
+            width = ctx.values.get("width") or ctx.values.get("flange_width")
+            if width is None:
+                c, origin = catalogue_c(b), "; c from catalogue (no width)"
+            else:
+                c, origin = mm(width) - t, ""
+        except (KeyError, TypeError) as exc:
+            res.warnings.append(f"cannot read b/c/t for BulbOuterRadius: {exc!r}")
+            return res
         inputs = {"b": b, "c": c, "t": t}
         outside = [f"{k}={_fmt(v)}" for k, v in inputs.items()
                    if not RANGE[k][0] <= v <= RANGE[k][1]]
