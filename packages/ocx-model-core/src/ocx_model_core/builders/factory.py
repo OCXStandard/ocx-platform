@@ -14,6 +14,7 @@ _BUILDER_REGISTRY: dict[tuple[int, int], type[IOcxBuilder]] = {
     (3, 0): OcxV3Builder,
     (3, 1): OcxV3Builder,
     (3, 2): OcxV3Builder,
+    (3, 3): OcxV3Builder,
 }
 
 # Fallback: major-only registry for unknown minor versions within a known family.

@@ -57,6 +57,7 @@ class TestOcxV3BuilderContract:
         versions = b.supported_versions()
         assert (3, 0) in versions
         assert (3, 1) in versions
+        assert (3, 3) in versions
 
     def test_build_raises_on_missing_vessel(self):
         class FakeRoot:

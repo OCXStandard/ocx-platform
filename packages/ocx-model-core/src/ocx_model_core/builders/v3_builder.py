@@ -173,7 +173,7 @@ class OcxV3Builder(IOcxBuilder):
     """Builds an ``IrVessel`` from an OCX v3.x root dataclass."""
 
     def supported_versions(self) -> list[tuple[int, int]]:
-        return [(3, 0), (3, 1), (3, 2)]
+        return [(3, 0), (3, 1), (3, 2), (3, 3)]
 
     # ------------------------------------------------------------------
     # Public entry point
