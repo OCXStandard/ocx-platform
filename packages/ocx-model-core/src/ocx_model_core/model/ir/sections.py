@@ -44,6 +44,7 @@ class IrBulbFlatSection(IrSection):
     bulb_inner_radius: Optional[Quantity] | None = None
     bulb_top_radius: Optional[Quantity] | None = None
     bulb_bottom_radius: Optional[Quantity] | None = None
+    width: Quantity | None = None  # OCX 3.3 alternative to flange_width
 
 
 @dataclass

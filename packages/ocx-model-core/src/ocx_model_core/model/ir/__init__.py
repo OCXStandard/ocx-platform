@@ -102,6 +102,10 @@ from ocx_model_core.model.ir.sections import (
 )
 from ocx_model_core.model.ir.structural import (
     IrBracket,
+    IrBracketCatalogue,
+    IrBracketCope,
+    IrBracketSupport,
+    IrCatalogueBracket,
     IrEdgeReinforcement,
     IrEndCut,
     IrFeatureCope,
@@ -141,6 +145,7 @@ __all__ = [
     "IrPlate", "IrBracket", "IrStiffener", "IrPillar", "IrEdgeReinforcement",
     "IrLimitedByRef", "IrPanel", "IrVessel", "IrHole2DContour",
     "IrSeam", "IrMember", "IrEndCut", "IrFeatureCope", "IrInclination",
+        "IrBracketCope", "IrBracketSupport", "IrCatalogueBracket", "IrBracketCatalogue",
     # arrangement
     "IrCompartment", "IrPhysicalSpace",
     "IrLiquidCargo", "IrGaseousCargo", "IrBulkCargo", "IrUnitCargo",

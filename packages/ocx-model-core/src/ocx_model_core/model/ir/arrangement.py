@@ -20,6 +20,7 @@ class IrCompartment:
     face_refs: list[Ref] = field(default_factory=list)
     face_boundary_curves: list = field(default_factory=list)  # IrCurve3D per face
     cog: IrCog | None = None
+    user_defined_purpose: str | None = None
 
 
 @dataclass
@@ -29,6 +30,7 @@ class IrPhysicalSpace:
     name: str | None = None
     guidref: str | None = None
     space_type: str | None = None
+    user_defined_purpose: str | None = None
 
 
 # ---------------------------------------------------------------------------

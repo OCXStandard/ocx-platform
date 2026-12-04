@@ -127,6 +127,16 @@ class IrBracket:
     outer_contour: IrCurve3D | None = None
     plane: IrPlane3D | None = None
     offset: Quantity | None = None
+    # --- OCX 3.3: shape, copes, flange extras, topology, catalogue mode ---
+    bracket_shape: str | None = None
+    bracket_copes: list["IrBracketCope"] = field(default_factory=list)
+    flange_snipe_angle: Quantity | None = None
+    flange_direction: str | None = None
+    limited_by: list["IrLimitedByRef"] = field(default_factory=list)
+    supports: list["IrBracketSupport"] = field(default_factory=list)
+    catalogue_bracket_ref: Ref | None = None
+    transformation: IrTransformation | None = None
+    parameters_from_catalogue: bool = False
 
 
 @dataclass
@@ -250,19 +260,64 @@ class IrFeatureCope:
     cope_radius: Quantity | None = None
 
 
+@dataclass(frozen=True)
+class IrBracketCope(IrFeatureCope):
+    """OCX 3.3 bracket cope: a FeatureCope placed at bracket corner 1..5."""
+    corner: int | None = None
+
+
+@dataclass
+class IrBracketSupport:
+    """One ordered bracket support (Support1Limit .. Support5Limit)."""
+    position: int
+    ref: "IrLimitedByRef"
+    lap_distance: Quantity | None = None
+
+
+@dataclass(frozen=True)
+class IrCatalogueBracket:
+    """A CatalogueBracket entry of the BracketCatalogue (local frame)."""
+    id: str
+    name: str | None = None
+    guidref: str | None = None
+    connection_kind: str | None = None
+    customer_catalog_ref_name: str | None = None
+    arm_length_u: Quantity | None = None
+    arm_length_v: Quantity | None = None
+    unose: Quantity | None = None
+    vnose: Quantity | None = None
+    free_edge_radius: Quantity | None = None
+    number_of_supports: int | None = None
+    bracket_shape: str | None = None
+    feature_cope: IrFeatureCope | None = None
+    bracket_copes: list[IrBracketCope] = field(default_factory=list)
+    origin: IrPoint3D | None = None
+    udirection: IrVector3D | None = None
+    vdirection: IrVector3D | None = None
+    outer_contour: IrCurve3D | None = None
+
+
+@dataclass
+class IrBracketCatalogue:
+    id: str
+    name: str | None = None
+    brackets: dict[str, IrCatalogueBracket] = field(default_factory=dict)
+
+
 # ---------------------------------------------------------------------------
 # Panel limit reference
 # ---------------------------------------------------------------------------
 
 @dataclass
 class IrLimitedByRef:
-    """A single boundary reference from a panel's LimitedBy collection.
+    """A single boundary reference from a LimitedBy or bracket SupportLimit.
 
     ``ref_type`` carries the normalised OCX element name so consumers can
     filter or group by boundary type without isinstance dispatch:
 
         "PanelRef" | "StiffenerRef" | "SeamRef" | "SurfaceRef"
         | "EdgeCurveRef" | "GridRef" | "EdgeReinforcementRef"
+        | "PlateRef" | "PillarRef" | "BracketRef"   (OCX 3.3 bracket supports)
         | "FreeEdgeCurve3D"
 
     ``local_ref`` is the XML IDREF value pointing to the referenced element.
@@ -466,6 +521,9 @@ class IrVessel:
 
     # --- vessel GUIDRef; last so positional construction is unchanged ---
     guidref: str | None = None
+
+    # --- OCX 3.3 ClassCatalogue/BracketCatalogue ---
+    bracket_catalogue: IrBracketCatalogue | None = None
 
     # ------------------------------------------------------------------
     # Convenience look-up helpers
