@@ -17,11 +17,13 @@ from loguru import logger
 
 from ocx_model_core.model.ir import (
     IrBracket,
+    IrBracketCatalogue,
     IrBracketCope,
     IrBracketSupport,
     IrBuilderInformation,
     IrBulbFlatSection,
     IrBulkCargo,
+    IrCatalogueBracket,
     IrCircle3D,
     IrCircumArc3D,
     IrCog,
@@ -208,6 +210,7 @@ class OcxV3Builder(IOcxBuilder):
         # --- catalogues first (needed for ref resolution later) ---
         self._build_materials(root, ir)
         self._build_sections(root, ir)
+        self._build_bracket_catalogue(root, ir)
 
         # --- vessel-level structural parts ---
         vessel_parent = ParentRef(kind=ParentKind.VESSEL, id=vessel_id)
@@ -221,6 +224,7 @@ class OcxV3Builder(IOcxBuilder):
             ir_panel = self._build_panel(panel_raw, ir, vessel_id)
             if ir_panel is not None:
                 ir.panels[ir_panel.id] = ir_panel
+        self._resolve_catalogue_brackets(ir)
 
         # --- arrangement ---
         arrangement = getattr(vessel_raw, "arrangement", None)
@@ -551,6 +555,15 @@ class OcxV3Builder(IOcxBuilder):
                 contours.append(built)
         return contours
 
+    def _transformation(self, tr) -> IrTransformation | None:
+        if tr is None:
+            return None
+        return IrTransformation(
+            origin=self._pt(getattr(tr, "origin", None)),
+            primary_axis=self._vec(getattr(tr, "primary_axis", None)),
+            secondary_axis=self._vec(getattr(tr, "secondary_axis", None)),
+        )
+
     def _build_hole2d_contours(self, cut_by) -> list[IrHole2DContour]:
         """Extract CutBy/PlateCutBy Hole2DContour/SlotContour placements (ref + frame)."""
         out: list[IrHole2DContour] = []
@@ -560,14 +573,7 @@ class OcxV3Builder(IOcxBuilder):
         # and is a cut-out exactly like Hole2DContour.
         for hc in (*_children(getattr(cut_by, "hole2_dcontour", None)),
                    *_children(getattr(cut_by, "slot_contour", None))):
-            tr = getattr(hc, "transformation", None)
-            transformation = None
-            if tr is not None:
-                transformation = IrTransformation(
-                    origin=self._pt(getattr(tr, "origin", None)),
-                    primary_axis=self._vec(getattr(tr, "primary_axis", None)),
-                    secondary_axis=self._vec(getattr(tr, "secondary_axis", None)),
-                )
+            transformation = self._transformation(getattr(hc, "transformation", None))
             out.append(IrHole2DContour(
                 id=getattr(hc, "id", None) or "",
                 name=getattr(hc, "name", None),
@@ -1357,6 +1363,8 @@ class OcxV3Builder(IOcxBuilder):
             offset=self._qty(getattr(raw, "offset", None)),
             limited_by=self._limited_by_refs(_first(getattr(raw, "limited_by", None))),
             supports=self._build_bracket_supports(raw),
+            catalogue_bracket_ref=self._ref(getattr(raw, "catalogue_bracket_ref", None)),
+            transformation=self._transformation(getattr(raw, "transformation", None)),
         )
 
     def _bracket_params(self, bp) -> dict[str, Any]:
@@ -1409,6 +1417,59 @@ class OcxV3Builder(IOcxBuilder):
                     lap_distance=self._qty(getattr(limit, "lap_distance", None)),
                 ))
         return supports
+
+    def _build_bracket_catalogue(self, root, ir: IrVessel) -> None:
+        """OCX 3.3 ClassCatalogue/BracketCatalogue → ``ir.bracket_catalogue``."""
+        cat = _first(getattr(_first(getattr(root, "class_catalogue", None)),
+                             "bracket_catalogue", None))
+        if cat is None:
+            return
+        brackets: dict[str, IrCatalogueBracket] = {}
+        for cb in _children(getattr(cat, "catalogue_bracket", None)):
+            cid = getattr(cb, "id", None)
+            if not cid:
+                continue
+            brackets[cid] = IrCatalogueBracket(
+                id=cid,
+                name=getattr(cb, "name", None),
+                guidref=getattr(cb, "guidref", None),
+                connection_kind=self._enum(getattr(cb, "connection_kind", None)),
+                customer_catalog_ref_name=getattr(cb, "customer_catalog_ref_name", None),
+                outer_contour=self._build_contour(getattr(cb, "outer_contour", None)),
+                **self._bracket_params(getattr(cb, "catalogue_bracket_parameters", None)),
+            )
+        ir.bracket_catalogue = IrBracketCatalogue(
+            id=getattr(cat, "id", None) or "BracketCatalogue",
+            name=getattr(cat, "name", None),
+            brackets=brackets,
+        )
+
+    # Scalar parameters copied from a CatalogueBracket onto its occurrences;
+    # origin/u/v-direction stay None (the catalogue frame is local).
+    _CATALOGUE_BRACKET_FIELDS = (
+        "arm_length_u", "arm_length_v", "unose", "vnose", "free_edge_radius",
+        "number_of_supports", "bracket_shape", "feature_cope", "bracket_copes",
+    )
+
+    @staticmethod
+    def _resolve_catalogue_brackets(ir: IrVessel) -> None:
+        """Copy catalogue parameters onto brackets that use a CatalogueBracketRef."""
+        catalogue = ir.bracket_catalogue.brackets if ir.bracket_catalogue else {}
+        for bracket in ir.brackets.values():
+            ref = bracket.catalogue_bracket_ref
+            if ref is None:
+                continue
+            entry = catalogue.get(ref.local_ref)
+            if entry is None:
+                logger.warning(
+                    f"Bracket {bracket.id!r}: CatalogueBracketRef {ref.local_ref!r} "
+                    f"not found in the BracketCatalogue"
+                )
+                continue
+            for name in OcxV3Builder._CATALOGUE_BRACKET_FIELDS:
+                value = getattr(entry, name)
+                setattr(bracket, name, list(value) if isinstance(value, list) else value)
+            bracket.parameters_from_catalogue = True
 
     def _bracket_plane(self, ug) -> IrPlane3D | None:
         """The bracket's own plane, when its UnboundedGeometry holds one."""

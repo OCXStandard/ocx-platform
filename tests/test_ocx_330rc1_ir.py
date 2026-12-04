@@ -76,3 +76,34 @@ class TestBracketParameters:
         assert (b.flange_snipe_angle.value, b.flange_snipe_angle.unit) == (0.5236, "URad")
         assert b.flange_direction == "AgainstNormal"
         assert b.parameters_from_catalogue is False
+
+
+class TestBracketCatalogue:
+    def test_catalogue_is_built(self, brackets_ir):
+        cat = brackets_ir.bracket_catalogue
+        assert (cat.id, cat.name) == ("bktcat330", "Bracket catalogue")
+        entry = cat.brackets["cbkt1"]
+        assert entry.connection_kind == "PlatePlate"
+        assert entry.customer_catalog_ref_name == "VENDOR-BKT-42"
+        assert entry.bracket_shape == "Rectangular"
+        assert entry.free_edge_radius.value == 0.4
+        assert entry.origin.x == pytest.approx(0.750005)
+        assert entry.outer_contour is not None
+
+    def test_occurrence_resolves_catalogue_parameters(self, brackets_ir):
+        b = brackets_ir.brackets["bkt_cat"]
+        assert b.catalogue_bracket_ref.local_ref == "cbkt1"
+        assert (b.transformation.origin.x, b.transformation.primary_axis.y) == (0.75, -1.0)
+        assert b.parameters_from_catalogue is True
+        assert (b.arm_length_u.value, b.arm_length_v.value) == (0.3, 0.25)
+        assert b.free_edge_radius.value == 0.4
+        assert (b.bracket_shape, b.number_of_supports) == ("Rectangular", 3)
+        assert b.origin is None and b.udirection is None  # catalogue frame is local
+        assert len(b.supports) == 3
+
+    def test_unresolved_catalogue_ref_is_left_unresolved(self, tmp_path):
+        ir = build_ir(write_model(tmp_path, brackets_model(catalogue_ref="missing")))
+        b = ir.brackets["bkt_cat"]
+        assert b.catalogue_bracket_ref.local_ref == "missing"
+        assert b.parameters_from_catalogue is False
+        assert b.arm_length_u is None
