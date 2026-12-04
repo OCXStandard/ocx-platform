@@ -13,6 +13,7 @@ dev = [
 
 [tool.ruff]
 line-length = 100
+extend-exclude = ["packages/ocx-model-core/src/ocx_model_core/_draft_bindings"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I"]
