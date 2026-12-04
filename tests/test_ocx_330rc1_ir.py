@@ -1,13 +1,23 @@
 """Loader, factory and IR tests for OCX 3.3.0rc1 (draft) models."""
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from ocx_model_core.builders.factory import _BUILDER_REGISTRY, get_builder
 from ocx_model_core.builders.v3_builder import OcxV3Builder
+from ocx_model_core.model.ir import IrVessel
 from ocx_model_core.parsers.dynamic_loader import DeclarationOfOcxImport, DynamicLoader
 from ocx_model_core.parsers.parser import OcxParser
 
-from tests.ocx330rc1_fixtures import PLATE_GUID, brackets_model, stub_330rc1, write_model
+from tests.ocx330rc1_fixtures import (
+    BULB_FLAT_ID,
+    PLATE_GUID,
+    brackets_model,
+    misc_model,
+    stub_330rc1,
+    write_model,
+)
 
 DRAFT_MODULE = "ocx_model_core._draft_bindings.ocx_330rc1.ocx_330rc1"
 
@@ -107,3 +117,26 @@ class TestBracketCatalogue:
         assert b.catalogue_bracket_ref.local_ref == "missing"
         assert b.parameters_from_catalogue is False
         assert b.arm_length_u is None
+
+
+class TestMiscAdditions:
+    def test_user_defined_purpose(self):
+        arrangement = SimpleNamespace(
+            compartment=[SimpleNamespace(id="c1", user_defined_purpose="Bait tank")],
+            physical_space=[SimpleNamespace(id="ps1", user_defined_purpose="Gym")],
+        )
+        ir = IrVessel(id="v")
+        builder = OcxV3Builder()
+        builder._build_compartments(arrangement, ir)
+        builder._build_physical_spaces(arrangement, ir)
+        assert ir.compartments["c1"].user_defined_purpose == "Bait tank"
+        assert ir.physical_spaces["ps1"].user_defined_purpose == "Gym"
+
+    def test_bulb_flat_width_and_ellipse_hole(self, tmp_path):
+        ir = build_ir(write_model(tmp_path, misc_model()))
+        bulb = ir.sections[BULB_FLAT_ID]
+        assert bulb.width.value == 0.038
+        assert bulb.flange_width is None
+        hole = ir.hole_shape_catalogue.holes["hole_e1"].parametric
+        assert hole.variant == "ellipse"
+        assert (hole.height.value, hole.width.value) == (0.4, 0.6)

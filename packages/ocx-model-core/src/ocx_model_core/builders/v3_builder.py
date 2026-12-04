@@ -1167,6 +1167,7 @@ class OcxV3Builder(IOcxBuilder):
                 bulb_inner_radius=self._qty(getattr(data, "bulb_inner_radius", None)),
                 bulb_top_radius=self._qty(getattr(data, "bulb_top_radius", None)),
                 bulb_bottom_radius=self._qty(getattr(data, "bulb_bottom_radius", None)),
+                width=self._qty(getattr(data, "width", None)),
             )
 
         if stype == "FlatBar":
@@ -1754,6 +1755,7 @@ class OcxV3Builder(IOcxBuilder):
                 face_refs=face_refs,
                 face_boundary_curves=face_curves,
                 cog=self._cog(cp),
+                user_defined_purpose=getattr(raw, "user_defined_purpose", None),
             )
             self._register(ir.compartments, cid, ir_c, ir.duplicate_ids)
             self._build_cargoes_for_compartment(raw, ir)
@@ -1768,6 +1770,7 @@ class OcxV3Builder(IOcxBuilder):
                 name=getattr(raw, "name", None),
                 guidref=getattr(raw, "guidref", None),
                 space_type=self._enum(getattr(raw, "space_type", None)),
+                user_defined_purpose=getattr(raw, "user_defined_purpose", None),
             )
             self._register(ir.physical_spaces, sid, ir_ps, ir.duplicate_ids)
 
