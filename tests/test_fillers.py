@@ -5,7 +5,9 @@ import math
 from types import SimpleNamespace
 
 import pytest
+from ocx_model_core.exeptions import ConversionError
 from ocx_model_core.upgrade.engine import binding_module
+from ocx_model_core.upgrade.fillers import registry
 from ocx_model_core.upgrade.fillers.api import FillContext
 from ocx_model_core.upgrade.fillers.units import RADIAN_ID, UnitHelper, declare_radian
 
@@ -83,3 +85,60 @@ def test_fill_context_quantity_builds_target_binding():
     q = ctx.quantity("bulb_angle", math.pi / 6, "URad")
     assert isinstance(q, m.BulbAngle)
     assert (q.numericvalue, q.unit) == (pytest.approx(math.pi / 6), "URad")
+
+
+class _Fake:
+    def __init__(self, name):
+        self.name, self.targets = name, ("BulbFlatT",)
+
+    def fill(self, ctx):
+        raise NotImplementedError
+
+
+class _EP:
+    def __init__(self, name, obj=None, error=None):
+        self.name, self._obj, self._error = name, obj, error
+
+    def load(self):
+        if self._error:
+            raise self._error
+        return self._obj
+
+
+@pytest.fixture()
+def eps(monkeypatch):
+    found: list[_EP] = []
+    monkeypatch.setattr(registry, "entry_points",
+                        lambda group: found if group == registry.ENTRY_POINT_GROUP else [])
+    return found
+
+
+def test_builtin_hp_bulb_flat_is_loaded_by_default(eps):
+    assert [f.name for f in registry.load_fillers()] == ["hp-bulb-flat"]
+
+
+def test_entry_point_instance_and_factory_are_loaded(eps):
+    eps += [_EP("a", _Fake("plugin-a")), _EP("b", lambda: _Fake("plugin-b"))]
+    assert [f.name for f in registry.load_fillers()] == ["hp-bulb-flat", "plugin-a", "plugin-b"]
+
+
+def test_duplicate_name_first_wins(eps):
+    eps.append(_EP("dup", _Fake("hp-bulb-flat")))
+    fillers = registry.load_fillers()
+    assert len(fillers) == 1 and type(fillers[0]).__name__ == "HpBulbFlatFiller"
+
+
+def test_broken_or_invalid_entry_points_are_skipped(eps):
+    eps += [_EP("x", error=ImportError("boom")), _EP("y", object())]
+    assert [f.name for f in registry.load_fillers()] == ["hp-bulb-flat"]
+
+
+def test_disable_by_name_and_all(eps):
+    eps.append(_EP("a", _Fake("plugin-a")))
+    assert [f.name for f in registry.load_fillers({"hp-bulb-flat"})] == ["plugin-a"]
+    assert registry.load_fillers({"all"}) == []
+
+
+def test_unknown_disabled_name_raises(eps):
+    with pytest.raises(ConversionError, match="unknown filler 'nope'.*hp-bulb-flat"):
+        registry.load_fillers({"nope"})
