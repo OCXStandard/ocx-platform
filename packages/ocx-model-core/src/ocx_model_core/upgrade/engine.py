@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import dataclasses
 import enum
-import importlib
 import re
+import sys
 import types
 import typing
 from dataclasses import dataclass
@@ -15,6 +15,7 @@ from loguru import logger
 from xsdata.formats.dataclass.models.generics import AnyElement, DerivedElement
 
 from ocx_model_core.exeptions import ConversionError
+from ocx_model_core.parsers.dynamic_loader import DeclarationOfOcxImport, DynamicLoader
 from ocx_model_core.upgrade.rules import (
     CLASS_RENAMES,
     ENUM_MAPS,
@@ -54,9 +55,22 @@ class SynthesizedField:
 
 
 def binding_module(version: str) -> types.ModuleType:
-    """The versioned xsdata module, e.g. ``ocx.ocx_320.ocx_320``."""
-    d = version.replace(".", "")
-    return importlib.import_module(f"ocx.ocx_{d}.ocx_{d}")
+    """The versioned xsdata module, e.g. ``ocx.ocx_320.ocx_320``.
+
+    Resolved through :class:`DynamicLoader`, so a draft binding under
+    ``ocx_model_core._draft_bindings`` stands in for a module the installed
+    ``ocx`` package lacks; an already loaded module is reused.
+    """
+    decl = DeclarationOfOcxImport("ocx", version)
+    module = sys.modules.get(decl.get_declaration())
+    if module is None:
+        try:
+            module = DynamicLoader.import_module(decl)
+        except ModuleNotFoundError:
+            module = None
+    if module is None:
+        raise ConversionError(f"no OCX {version} binding available")
+    return module
 
 
 def hint_members(hint: Any) -> list[Any]:

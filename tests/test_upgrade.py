@@ -195,3 +195,18 @@ def test_element_renames_per_family():
     assert r31[(None, "PhysicalProperties")] == "MassProperties"
     assert ("Occurrence", "HoleRef") not in r31
     assert r30[("Occurrence", "HoleRef")] == "HoleContourRef"
+
+DRAFT_330RC1 = "ocx_model_core._draft_bindings.ocx_330rc1.ocx_330rc1"
+
+
+def _tc01():
+    return OcxParser().parse(str(DATA / "convert" / "tr02_tc01_ae3d.3docx"))
+
+
+def test_binding_module_resolves_the_draft_330rc1_binding():
+    assert binding_module("3.3.0rc1").__name__ == DRAFT_330RC1
+
+
+def test_binding_module_unknown_version_raises():
+    with pytest.raises(ConversionError, match="no OCX 9.9.9 binding"):
+        binding_module("9.9.9")
