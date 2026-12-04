@@ -189,6 +189,36 @@ def _make_instance(binding: Any, b: IrBracket) -> None:
         _put(binding, name, limit)
 
 
+_SEGMENT_TAGS = frozenset({"Line3D", "CircumArc3D", "NURBS3D", "PolyLine3D"})
+_SUPPORT_TAGS = tuple(f"Support{k}Limit" for k in range(1, 6))
+
+
+def _chain_order(scope: etree._Element, ns: str) -> None:
+    """Sort the segments of every ``CompositeCurve3D`` under *scope* by the
+    numeric ``<cid>_<k>`` id suffix given by :func:`_write_curve`.
+
+    Segments keep the slots they occupy, so other children stay in place. A
+    composite whose segments do not all carry such ids is left untouched.
+    """
+    for comp in scope.iter(f"{{{ns}}}CompositeCurve3D"):
+        prefix = f"{comp.get('id')}_"
+        segs = [c for c in comp if isinstance(c.tag, str)
+                and etree.QName(c).localname in _SEGMENT_TAGS]
+        keys = [(c.get("id") or "").removeprefix(prefix) for c in segs]
+        if len(segs) < 2 or not all((c.get("id") or "").startswith(prefix) and k.isdigit()
+                                    for c, k in zip(segs, keys, strict=True)):
+            continue
+        ordered = [s for _, s in sorted(zip(map(int, keys), segs, strict=True),
+                                        key=lambda pair: pair[0])]
+        if ordered == segs:
+            continue
+        slots = [comp.index(s) for s in segs]
+        for s in segs:
+            comp.remove(s)
+        for slot, s in zip(slots, ordered, strict=True):
+            comp.insert(slot, s)
+
+
 class OcxV33rc1Serializer(OcxV32Serializer):
     def target_version(self) -> str:
         return "3.3.0rc1"
@@ -218,19 +248,28 @@ class OcxV33rc1Serializer(OcxV32Serializer):
         return OverlayStats(stats.overlaid + instances, stats.added, stats.removed)
 
     def postprocess(self, xml: bytes) -> bytes:
-        """Move ``CatalogueBracketRef`` + ``Transformation`` to the front of branch 2.
+        """Fix the element order of the catalogue content written by :meth:`serialize`.
 
-        The binding lists them after ``PlateMaterial``/``Offset``/``OuterContour``,
-        so xsdata emits them where the XSD does not allow them.
+        * ``CatalogueBracketRef`` + ``Transformation`` move to the front of
+          branch 2: the binding lists them after ``PlateMaterial``/``Offset``/
+          ``OuterContour``, so xsdata emits them where the XSD does not allow them.
+        * Segments of the composite curves written here (catalogue contours and
+          instance support limits) are put back in chain order: the binding keeps
+          one list per segment type, so xsdata groups them by type.
         """
-        if b"CatalogueBracketRef" not in xml:
+        if b"CatalogueBracketRef" not in xml and b"BracketCatalogue" not in xml:
             return xml
         ns = binding_module(self.target_version()).OcxXml.Meta.namespace
         root = etree.fromstring(xml)
+        for cat in root.iter(f"{{{ns}}}BracketCatalogue"):
+            _chain_order(cat, ns)
         for bracket in root.iter(f"{{{ns}}}Bracket"):
             ref = bracket.find(f"{{{ns}}}CatalogueBracketRef")
             if ref is None:
                 continue
+            for name in _SUPPORT_TAGS:
+                for limit in bracket.findall(f"{{{ns}}}{name}"):
+                    _chain_order(limit, ns)
             anchor = bracket.find(f"{{{ns}}}PlateMaterial")
             if anchor is None:
                 continue

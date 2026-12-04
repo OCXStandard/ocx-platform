@@ -1,6 +1,7 @@
 """Convert 3.x models to OCX 3.3.0rc1, with and without a bracket catalogue."""
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 import pytest
@@ -8,7 +9,7 @@ from lxml import etree
 from ocx_model_core.builders.factory import get_builder
 from ocx_model_core.catalogue import build_bracket_catalogue
 from ocx_model_core.convert import convert, open_conversion
-from ocx_model_core.model.ir import Quantity
+from ocx_model_core.model.ir import IrCircumArc3D, IrCompositeCurve3D, IrLine3D, IrPoint3D, Quantity
 from ocx_model_core.parsers.parser import OcxParser
 from ocx_model_core.serializers.factory import latest_version
 from ocx_model_core.validation.schema import validate_schema
@@ -100,3 +101,32 @@ def test_catalogue_instances_use_branch_two_element_order(model, tmp_path):
         "OuterContour", "Support1Limit", "Support2Limit", "Support3Limit"]
     plain = tree.find(f".//{{{NS}}}Bracket[@id='{NON_ORTHOGONAL}']")
     assert plain.find(f"{{{NS}}}BracketParameters") is not None
+
+
+def test_mixed_composite_contour_keeps_segment_order(model, tmp_path):
+    # Line, CircumArc, Line: xsdata groups segments by type unless postprocessed.
+    session = open_conversion(model, target="3.3.0rc1")
+    build_bracket_catalogue(session.ir)
+    entries = session.ir.bracket_catalogue.brackets
+    p = [IrPoint3D(*xy, 0.0, "u2") for xy in ((0.0, 0.0), (300.0, 0.0), (0.0, 300.0))]
+    mid = IrPoint3D(200.0, 200.0, 0.0, "u2")
+    contour = IrCompositeCurve3D(curve_length=None, segments=[
+        IrLine3D(curve_length=None, start=p[0], end=p[1]),
+        IrCircumArc3D(curve_length=Quantity(450.0, "u2"), start=p[1], intermediate=mid,
+                      end=p[2]),
+        IrLine3D(curve_length=None, start=p[2], end=p[0])])
+    entries["cbkt_1"] = dataclasses.replace(entries["cbkt_1"], outer_contour=contour)
+    out = tmp_path / "mixed.3docx"
+    assert session.write(out).valid is True
+    assert validate_schema(out).valid
+    tree = etree.parse(str(out))
+    comp = tree.find(f".//{{{NS}}}CatalogueBracket[@id='cbkt_1']/{{{NS}}}OuterContour"
+                     f"/{{{NS}}}CompositeCurve3D")
+    assert [(etree.QName(c).localname, c.get("id")) for c in comp] == [
+        ("CurveLength", None), ("Line3D", "cbkt_1_contour_1"),
+        ("CircumArc3D", "cbkt_1_contour_2"), ("Line3D", "cbkt_1_contour_3")]
+    # Re-parsed in document order, the segments chain end to start.
+    ends = [(seg.find(f"{{{NS}}}StartPoint").get("coordinates"),
+             seg.find(f"{{{NS}}}EndPoint").get("coordinates")) for seg in comp[1:]]
+    assert [tuple(tuple(map(float, c.split()))[:2] for c in e) for e in ends] == [
+        ((0.0, 0.0), (300.0, 0.0)), ((300.0, 0.0), (0.0, 300.0)), ((0.0, 300.0), (0.0, 0.0))]
