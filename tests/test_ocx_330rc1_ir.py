@@ -50,3 +50,19 @@ class TestBracketTopology:
         b = brackets_ir.brackets["bkt_lim"]
         assert [(r.ref_type, r.local_ref) for r in b.limited_by] == [("GridRef", "F.0")]
         assert b.supports == []
+
+
+class TestBracketParameters:
+    def test_shape_copes_and_flange(self, brackets_ir):
+        b = brackets_ir.brackets["bkt_sup"]
+        assert b.bracket_shape == "Triangular"
+        assert b.number_of_supports == 3
+        assert (b.arm_length_u.value, b.arm_length_v.value) == (0.3, 0.25)
+        assert b.unose.value == 0.02
+        assert [(c.corner, c.cope_radius.value) for c in b.bracket_copes] == [(1, 0.03), (2, 0.05)]
+        assert b.feature_cope is None
+        assert b.has_edge_reinforcement is True
+        assert (b.flange_width.value, b.flange_radius.value) == (0.075, 0.025)
+        assert (b.flange_snipe_angle.value, b.flange_snipe_angle.unit) == (0.5236, "URad")
+        assert b.flange_direction == "AgainstNormal"
+        assert b.parameters_from_catalogue is False

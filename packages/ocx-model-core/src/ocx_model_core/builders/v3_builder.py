@@ -17,6 +17,7 @@ from loguru import logger
 
 from ocx_model_core.model.ir import (
     IrBracket,
+    IrBracketCope,
     IrBuilderInformation,
     IrBulbFlatSection,
     IrBulkCargo,
@@ -1343,24 +1344,49 @@ class OcxV3Builder(IOcxBuilder):
             ),
             mass_properties=self._mass_properties(raw),
             function_type=self._enum(getattr(raw, "function_type", None)),
-            arm_length_u=self._qty(getattr(bp, "arm_length_u", None) if bp else None),
-            arm_length_v=self._qty(getattr(bp, "arm_length_v", None) if bp else None),
-            unose=self._qty(getattr(bp, "unose", None) if bp else None),
-            vnose=self._qty(getattr(bp, "vnose", None) if bp else None),
-            free_edge_radius=self._qty(getattr(bp, "free_edge_radius", None) if bp else None),
+            **self._bracket_params(bp),
             has_edge_reinforcement=bool(getattr(bp, "has_edge_reinforcement", False) if bp else False),
-            number_of_supports=getattr(bp, "number_of_supports", None) if bp else None,
             reinforcement_type=self._enum(getattr(bp, "reinforcement_type", None) if bp else None),
-            feature_cope=self._build_feature_cope(getattr(bp, "feature_cope", None) if bp else None),
             flange_width=self._qty(getattr(fer, "flange_width", None) if fer else None),
             flange_radius=self._qty(getattr(fer, "radius", None) if fer else None),
-            origin=self._pt(getattr(bp, "origin", None) if bp else None),
-            udirection=self._vec(getattr(bp, "udirection", None) if bp else None),
-            vdirection=self._vec(getattr(bp, "vdirection", None) if bp else None),
+            flange_snipe_angle=self._qty(getattr(fer, "flange_snipe_angle", None) if fer else None),
+            flange_direction=self._enum(getattr(fer, "flange_direction", None) if fer else None),
             outer_contour=self._build_contour(getattr(raw, "outer_contour", None)),
             plane=self._bracket_plane(getattr(raw, "unbounded_geometry", None)),
             offset=self._qty(getattr(raw, "offset", None)),
             limited_by=self._limited_by_refs(_first(getattr(raw, "limited_by", None))),
+        )
+
+    def _bracket_params(self, bp) -> dict[str, Any]:
+        """IR fields shared by BracketParameters and CatalogueBracketParameters."""
+        if bp is None:
+            return {}
+        return {
+            "arm_length_u": self._qty(getattr(bp, "arm_length_u", None)),
+            "arm_length_v": self._qty(getattr(bp, "arm_length_v", None)),
+            "unose": self._qty(getattr(bp, "unose", None)),
+            "vnose": self._qty(getattr(bp, "vnose", None)),
+            "free_edge_radius": self._qty(getattr(bp, "free_edge_radius", None)),
+            "number_of_supports": getattr(bp, "number_of_supports", None),
+            "bracket_shape": self._enum(getattr(bp, "bracket_shape", None)),
+            "feature_cope": self._build_feature_cope(_first(getattr(bp, "feature_cope", None))),
+            "bracket_copes": [
+                self._build_bracket_cope(c) for c in _children(getattr(bp, "bracket_cope", None))
+            ],
+            "origin": self._pt(getattr(bp, "origin", None)),
+            "udirection": self._vec(getattr(bp, "udirection", None)),
+            "vdirection": self._vec(getattr(bp, "vdirection", None)),
+        }
+
+    def _build_bracket_cope(self, bc) -> IrBracketCope:
+        return IrBracketCope(
+            id=getattr(bc, "id", None) or "",
+            name=getattr(bc, "name", None),
+            guidref=getattr(bc, "guidref", None),
+            cope_height=self._qty(getattr(bc, "cope_height", None)),
+            cope_length=self._qty(getattr(bc, "cope_length", None)),
+            cope_radius=self._qty(getattr(bc, "cope_radius", None)),
+            corner=getattr(bc, "corner", None),
         )
 
     def _bracket_plane(self, ug) -> IrPlane3D | None:
