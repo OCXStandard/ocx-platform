@@ -38,6 +38,7 @@ ocx-platform/                  ← repo / workspace root
 │   │       ├── validation/
 │   │       │   └── schema.py    ← offline XSD validation (lxml + vendored schemas/)
 │   │       ├── schemas/         ← vendored OCX + UnitsML XSDs (package data)
+│   │       ├── _draft_bindings/ ← generated bindings for unreleased OCX drafts (ocx_330rc1); DynamicLoader fallback
 │   │       └── builders/
 │   │           ├── base.py      ← IOcxBuilder ABC, UnsupportedSchemaVersionError
 │   │           ├── factory.py   ← get_builder(version) — _BUILDER_REGISTRY dispatch
@@ -224,6 +225,14 @@ IOcxBuilder.build(root) → IrVessel   ← schema-neutral IR
   flattened by a small adapter. The vendored 2.8.6 XSD
   (`schemas/ocx_286/`) has its single XSD-1.1 `xs:assert` stripped so it
   compiles under lxml — see the README in that folder.
+- OCX 3.3.0 is supported as the draft release candidate `3.3.0rc1`
+  (namespace `//V330rc1//`, vendored in `schemas/ocx_330rc1/`). Its binding
+  is not on PyPI: it is generated into `_draft_bindings/ocx_330rc1/` (see the
+  README there; excluded from ruff), and `DynamicLoader` falls back to it.
+  3.3 brackets are either parametric (`BracketParameters` + `LimitedBy` or
+  `Support1..5Limit`) or catalogue occurrences (`CatalogueBracketRef` +
+  `Transformation`); the builder copies the catalogue's scalar parameters
+  onto `IrBracket` and sets `parameters_from_catalogue=True`.
 
 ## Test fixtures and stubs
 

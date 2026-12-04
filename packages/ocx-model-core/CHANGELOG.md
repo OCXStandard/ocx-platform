@@ -1,5 +1,34 @@
 # Changelog — ocx-model-core
 
+## Unreleased
+
+### Added
+
+- OCX 3.3.0 draft support as release candidate `3.3.0rc1`: vendored XSD
+  (`schemas/ocx_330rc1/`), a generated draft binding in `_draft_bindings/`
+  used by `DynamicLoader` when the `ocx` package lacks the version, namespace
+  detection of `rcN` versions, and `OcxV3Builder` registered for `(3, 3)`.
+- IR: `IrBracket` gains `bracket_shape`, `bracket_copes` (`IrBracketCope`),
+  `flange_snipe_angle`, `flange_direction`, `limited_by`, ordered `supports`
+  (`IrBracketSupport`), `catalogue_bracket_ref`, `transformation` and
+  `parameters_from_catalogue`; `IrVessel.bracket_catalogue`
+  (`IrBracketCatalogue` / `IrCatalogueBracket`);
+  `IrCompartment` / `IrPhysicalSpace.user_defined_purpose`;
+  `IrBulbFlatSection.width`. All appended with empty defaults.
+- `IrLimitedByRef.ref_type` adds `PlateRef`, `PillarRef`, `BracketRef`.
+
+### Changed
+
+- `IrBracket.limited_by` is populated from the Bracket `LimitedBy` element,
+  which also exists in OCX 3.0–3.2. Brackets parsed from 3.0–3.2 models
+  therefore now carry their `LimitedBy` references (previously always
+  empty); all other 3.0–3.2 IR output is unchanged.
+
+### Removed
+
+- The stale vendored `schemas/ocx_330/` and its `"3.3.0"` entry in
+  `SUPPORTED_VERSIONS` (replaced by `"3.3.0rc1"`).
+
 ## 0.7.1 — 2026-11-28
 
 ### Added

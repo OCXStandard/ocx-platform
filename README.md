@@ -29,7 +29,7 @@ making downstream tools independent of any particular OCX schema version.
   scantling write-back for LLM clients) lives in its own repository,
   [OCXStandard/ocx-mcp](https://github.com/OCXStandard/ocx-mcp).
 - **XSD schema validation** (`validator validate schema`): offline validation
-  against vendored OCX 2.8.6, 3.0.0, 3.0.1, 3.1.0, 3.2.0 and 3.3.0 schemas
+  against vendored OCX 2.8.6, 3.0.0, 3.0.1, 3.1.0, 3.2.0 and 3.3.0rc1 (draft) schemas
   with rich, HTML and JSON output
 - **Rule-based validation - EXPERIMENTAL** (`validator validate rules`): configurable
   best-practice rules beyond the XSD — 40 rules in 6 categories
