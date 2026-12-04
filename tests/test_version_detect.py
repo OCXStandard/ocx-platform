@@ -22,3 +22,9 @@ def test_attribute_wins_over_namespace():
 
 def test_returns_none_when_undetectable():
     assert detect_schema_version("<foo/>") is None
+
+
+def test_detects_release_candidate_from_namespace():
+    xml = ('<ocx:Panel xmlns:ocx='
+           '"https://3docx.org/fileadmin//ocx_schema//V330rc1//OCX_Schema.xsd"/>')
+    assert detect_schema_version(xml) == "3.3.0rc1"

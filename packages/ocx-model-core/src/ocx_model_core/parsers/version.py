@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 
 _SCHEMA_VERSION_RE = re.compile(r'\bschemaVersion="([^"]+)"')
-_NAMESPACE_RE = re.compile(r"//V(\d)(\d)(\d)//OCX_Schema\.xsd")
+_NAMESPACE_RE = re.compile(r"//V(\d)(\d)(\d)(rc\d+)?//OCX_Schema\.xsd")
 
 
 def detect_schema_version(xml_text: str) -> str | None:
@@ -18,5 +18,6 @@ def detect_schema_version(xml_text: str) -> str | None:
         return match.group(1)
     match = _NAMESPACE_RE.search(xml_text)
     if match:
-        return ".".join(match.groups())
+        major, minor, patch, rc = match.groups()
+        return f"{major}.{minor}.{patch}{rc or ''}"
     return None
