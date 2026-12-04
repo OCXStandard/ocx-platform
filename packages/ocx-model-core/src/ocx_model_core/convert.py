@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import copy
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from xsdata.formats.dataclass.serializers import XmlSerializer
 from xsdata.formats.dataclass.serializers.config import SerializerConfig
 
 from ocx_model_core.builders.factory import get_builder
+from ocx_model_core.catalogue.brackets import CatalogueReport, build_bracket_catalogue
 from ocx_model_core.exeptions import ConversionError
 from ocx_model_core.model.ir import IrVessel
 from ocx_model_core.parsers.parser import OcxParser
@@ -45,6 +47,7 @@ class ConversionResult:
     removed: int = 0
     dropped: list[DroppedField] = field(default_factory=list)
     synthesized: list[SynthesizedField] = field(default_factory=list)
+    catalogue: CatalogueReport | None = None  # set when brackets were catalogued
 
 
 class ConversionSession:
@@ -68,9 +71,25 @@ class ConversionSession:
         self.dropped = list(upgrader.dropped)
         self.synthesized = list(upgrader.synthesized)
         self._element_renames = upgrader.element_renames()
+        self.catalogue: CatalogueReport | None = None
         logger.info("Opened {} ({} → {}): {} dropped, {} synthesized", self.source,
                     self.source_version, self.target_version, len(self.dropped),
                     len(self.synthesized))
+
+    def catalogue_brackets(self, tol: float = 1e-6, min_count: int = 1) -> CatalogueReport:
+        """Collect identical brackets into a BracketCatalogue (OCX 3.3+ targets).
+
+        See :func:`ocx_model_core.catalogue.build_bracket_catalogue`; may be
+        called once per session, before :meth:`write`.
+        """
+        m = re.match(r"(\d+)\.(\d+)", self.target_version)
+        if m is None or (int(m[1]), int(m[2])) < (3, 3):
+            raise ConversionError(
+                f"a bracket catalogue needs an OCX 3.3 target, not {self.target_version!r}")
+        if self.catalogue is not None:
+            raise ConversionError("the brackets of this session are already catalogued")
+        self.catalogue = build_bracket_catalogue(self.ir, tol=tol, min_count=min_count)
+        return self.catalogue
 
     def to_xml(self) -> bytes:
         """Overlay the IR onto a copy of the skeleton and serialize it."""
@@ -78,8 +97,9 @@ class ConversionSession:
         self._stats = self._serializer.serialize(self.ir, self.baseline, skeleton)
         xml = XmlSerializer(config=SerializerConfig(indent="  ")).render(
             skeleton, ns_map={"ocx": type(skeleton).Meta.namespace, "unitsml": _UNITSML_NS})
-        return restore_choice_order(self.source_xml, xml.encode("utf-8"),
-                                    target_xsds(self.target_version), self._element_renames)
+        ordered = restore_choice_order(self.source_xml, xml.encode("utf-8"),
+                                       target_xsds(self.target_version), self._element_renames)
+        return self._serializer.postprocess(ordered)
 
     def write(self, dst: str | Path, validate: bool = True,
               force: bool = False) -> ConversionResult:
@@ -113,7 +133,7 @@ class ConversionSession:
         return ConversionResult(
             self.source_version, self.target_version, output, valid, error_count,
             self._stats.overlaid, self._stats.added, self._stats.removed,
-            list(self.dropped), list(self.synthesized))
+            list(self.dropped), list(self.synthesized), self.catalogue)
 
 
 def open_conversion(src: str | Path, target: str = "latest") -> ConversionSession:
@@ -122,6 +142,14 @@ def open_conversion(src: str | Path, target: str = "latest") -> ConversionSessio
 
 
 def convert(src: str | Path, dst: str | Path, target: str = "latest",
-            validate: bool = True, force: bool = False) -> ConversionResult:
-    """Convert *src* to *target* and write it to *dst*."""
-    return open_conversion(src, target).write(dst, validate=validate, force=force)
+            validate: bool = True, force: bool = False, bracket_catalogue: bool = False,
+            catalogue_tol: float = 1e-6, min_count: int = 1) -> ConversionResult:
+    """Convert *src* to *target* and write it to *dst*.
+
+    With *bracket_catalogue* identical brackets are first collected into a
+    ``BracketCatalogue`` (needs an OCX 3.3 target).
+    """
+    session = open_conversion(src, target)
+    if bracket_catalogue:
+        session.catalogue_brackets(tol=catalogue_tol, min_count=min_count)
+    return session.write(dst, validate=validate, force=force)

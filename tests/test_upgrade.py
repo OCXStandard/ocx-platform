@@ -195,3 +195,47 @@ def test_element_renames_per_family():
     assert r31[(None, "PhysicalProperties")] == "MassProperties"
     assert ("Occurrence", "HoleRef") not in r31
     assert r30[("Occurrence", "HoleRef")] == "HoleContourRef"
+
+DRAFT_330RC1 = "ocx_model_core._draft_bindings.ocx_330rc1.ocx_330rc1"
+
+
+def _tc01():
+    return OcxParser().parse(str(DATA / "convert" / "tr02_tc01_ae3d.3docx"))
+
+
+def test_binding_module_resolves_the_draft_330rc1_binding():
+    assert binding_module("3.3.0rc1").__name__ == DRAFT_330RC1
+
+
+def test_binding_module_unknown_version_raises():
+    with pytest.raises(ConversionError, match="no OCX 9.9.9 binding"):
+        binding_module("9.9.9")
+
+
+def test_ruleset_330rc1_hop_starts_at_320():
+    assert ruleset("3.2.0", "3.3.0rc1").source_version == "3.2.0"
+    with pytest.raises(ConversionError, match="for target '3.3.0rc1'"):
+        ruleset("3.1.0", "3.3.0rc1")
+
+
+def test_upgrade_310_to_330rc1_chains_through_320():
+    direct = Upgrader("3.1.0", "3.2.0")
+    direct.upgrade(_tc01())
+    chained = Upgrader("3.1.0", "3.3.0rc1")
+    out = chained.upgrade(_tc01())
+    assert type(out).__module__ == DRAFT_330RC1
+    assert out.schema_version == "3.3.0rc1"
+    assert [r.path for r in chained.dropped] == [r.path for r in direct.dropped]
+    assert [r.path for r in chained.synthesized] == [r.path for r in direct.synthesized]
+    assert chained.element_renames() == direct.element_renames()
+
+
+def test_upgrade_320_bracket_to_330rc1_wraps_list_fields():
+    decl = DeclarationOfOcxImport(name="ocx", version="3.2.0")
+    src = OcxParser().parse_from_string(
+        xml_str=(DATA / "ocx_320_stubs" / "bracket.3docx").read_text(encoding="utf-8"),
+        declaration=decl)
+    out = Upgrader("3.2.0", "3.3.0rc1").upgrade(src)
+    assert type(out).__module__ == DRAFT_330RC1
+    assert len(out.plate_material) == 1
+    assert len(out.outer_contour) == 1

@@ -24,7 +24,8 @@ ocx-platform/                  ← repo / workspace root
 │   │       ├── exeptions.py     ← exception hierarchy (note: intentional spelling)
 │   │       ├── utils.py         ← MetaData helpers for xsdata dataclasses
 │   │       ├── writeback.py     ← apply scantling reports to .3docx files
-│   │       ├── convert.py       ← open_conversion/convert: OCX 3.x → latest schema
+│   │       ├── convert.py       ← open_conversion/convert: OCX 3.x → latest (or 3.3.0rc1) schema
+│   │       ├── catalogue/       ← IR passes building OCX catalogues (brackets.py: BracketCatalogue)
 │   │       ├── upgrade/         ← rule-driven binding → binding upgrader (rules.py, engine.py)
 │   │       ├── serializers/     ← IR overlay onto the upgraded tree + choice-order restore
 │   │       ├── generate_stubs.py← xsdata stub generator (repo-internal)
@@ -148,8 +149,10 @@ validator validate schema model.3docx [--max-errors N]
 # Run configurable best-practice rules (exit 0 clean / 1 error findings / 2 cannot run)
 validator validate rules model.3docx [--config FILE] [--category CAT] [--rule ID]
 
-# Convert OCX 3.0.x/3.1.0/3.2.0 to the latest schema (exit 0 ok / 1 output invalid / 2 cannot convert / 3 cannot write)
-validator convert model.3docx [-o out.3docx] [--target 3.2.0] [--no-validate] [--force]
+# Convert OCX 3.0.x/3.1.0/3.2.0 to the latest schema, or to the 3.3.0rc1 draft on request (exit 0 ok / 1 output invalid / 2 cannot convert / 3 cannot write)
+validator convert model.3docx [-o out.3docx] [--target 3.2.0|3.3.0rc1] [--no-validate] [--force]
+# … collecting identical brackets into a BracketCatalogue (3.3.0rc1 target only)
+validator convert model.3docx --target 3.3.0rc1 --bracket-catalogue [--min-count N] [--catalogue-tol T]
 
 # Integrity manifest (profile ocx-hash/1; exit 0 ok / 1 changed or invalid / 2 cannot run / 3 cannot write)
 ocx-integrity keygen -o yard.key

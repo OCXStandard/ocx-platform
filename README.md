@@ -25,6 +25,10 @@ making downstream tools independent of any particular OCX schema version.
   per-part reports (panels, plates, stiffeners, brackets, pillars), rendered
   rich to stdout or as Markdown / tabbed HTML. Panel children show the
   inherited panel `functionType` in parentheses
+- **Schema conversion** (`validator convert`): upgrades OCX 3.0.x / 3.1.0 /
+  3.2.0 models to 3.2.0, or to the 3.3.0rc1 draft with `--target 3.3.0rc1`.
+  With `--bracket-catalogue`, identical brackets are collected into a
+  `BracketCatalogue` and written as catalogue instances.
 - **MCP server**: `ocx-mcp` (model loading, info, frame table, compartments,
   scantling write-back for LLM clients) lives in its own repository,
   [OCXStandard/ocx-mcp](https://github.com/OCXStandard/ocx-mcp).
@@ -221,6 +225,11 @@ validator validate rules model.3docx --rule OCX-ID-002 --destination rules.md
 # and summarize them into a single two-part <model>_validation.md beside the
 # model: Part 1 — XSD errors grouped into root causes with proposed
 # improvements; Part 2 — per-rule findings summary with proposed changes
+
+# convert to the latest schema (3.2.0) or the 3.3.0rc1 draft
+# (exit 0 ok / 1 output invalid / 2 cannot convert / 3 cannot write)
+validator convert model.3docx -o model_v320.3docx
+validator convert model.3docx --target 3.3.0rc1 --bracket-catalogue [--min-count N] [--catalogue-tol T]
 
 # integrity manifest: salted aspect hashes + Merkle root (exit 0 ok / 1 changed or invalid / 2 cannot run / 3 cannot write)
 ocx-integrity keygen -o yard.key
