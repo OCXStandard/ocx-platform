@@ -4,15 +4,18 @@ from __future__ import annotations
 from ocx_model_core.exeptions import ConversionError
 from ocx_model_core.serializers.base import IOcxSerializer
 from ocx_model_core.serializers.v32_serializer import OcxV32Serializer
+from ocx_model_core.serializers.v33rc1_serializer import OcxV33rc1Serializer
 
 _SERIALIZER_REGISTRY: dict[str, type[IOcxSerializer]] = {
     "3.2.0": OcxV32Serializer,
+    "3.3.0rc1": OcxV33rc1Serializer,
 }
 
 
 def latest_version() -> str:
-    """Highest registered target schema version."""
-    return max(_SERIALIZER_REGISTRY, key=lambda v: tuple(int(p) for p in v.split(".")))
+    """Highest registered release target version (release candidates are skipped)."""
+    releases = [v for v in _SERIALIZER_REGISTRY if all(p.isdigit() for p in v.split("."))]
+    return max(releases, key=lambda v: tuple(int(p) for p in v.split(".")))
 
 
 def get_serializer(version: str) -> IOcxSerializer:
