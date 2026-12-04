@@ -7,7 +7,7 @@ from ocx_model_core.builders.v3_builder import OcxV3Builder
 from ocx_model_core.parsers.dynamic_loader import DeclarationOfOcxImport, DynamicLoader
 from ocx_model_core.parsers.parser import OcxParser
 
-from tests.ocx330rc1_fixtures import brackets_model, stub_330rc1, write_model
+from tests.ocx330rc1_fixtures import PLATE_GUID, brackets_model, stub_330rc1, write_model
 
 DRAFT_MODULE = "ocx_model_core._draft_bindings.ocx_330rc1.ocx_330rc1"
 
@@ -50,6 +50,16 @@ class TestBracketTopology:
         b = brackets_ir.brackets["bkt_lim"]
         assert [(r.ref_type, r.local_ref) for r in b.limited_by] == [("GridRef", "F.0")]
         assert b.supports == []
+
+    def test_ordered_supports(self, brackets_ir):
+        b = brackets_ir.brackets["bkt_sup"]
+        assert [s.position for s in b.supports] == [1, 2, 3]
+        first = b.supports[0]
+        assert (first.ref.ref_type, first.ref.local_ref, first.ref.guidref) == (
+            "PlateRef", "nplcid22", PLATE_GUID)
+        assert first.lap_distance.value == 0.05
+        assert b.supports[1].lap_distance is None
+        assert b.limited_by == []
 
 
 class TestBracketParameters:

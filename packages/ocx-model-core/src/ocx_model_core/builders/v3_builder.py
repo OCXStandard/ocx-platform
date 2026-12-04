@@ -18,6 +18,7 @@ from loguru import logger
 from ocx_model_core.model.ir import (
     IrBracket,
     IrBracketCope,
+    IrBracketSupport,
     IrBuilderInformation,
     IrBulbFlatSection,
     IrBulkCargo,
@@ -1355,6 +1356,7 @@ class OcxV3Builder(IOcxBuilder):
             plane=self._bracket_plane(getattr(raw, "unbounded_geometry", None)),
             offset=self._qty(getattr(raw, "offset", None)),
             limited_by=self._limited_by_refs(_first(getattr(raw, "limited_by", None))),
+            supports=self._build_bracket_supports(raw),
         )
 
     def _bracket_params(self, bp) -> dict[str, Any]:
@@ -1388,6 +1390,25 @@ class OcxV3Builder(IOcxBuilder):
             cope_radius=self._qty(getattr(bc, "cope_radius", None)),
             corner=getattr(bc, "corner", None),
         )
+
+    def _build_bracket_supports(self, raw) -> list[IrBracketSupport]:
+        """Ordered Support1Limit .. Support5Limit of an OCX 3.3 bracket."""
+        supports: list[IrBracketSupport] = []
+        for position in range(1, 6):
+            for limit in _children(getattr(raw, f"support{position}_limit", None)):
+                refs = self._limited_by_refs(limit)
+                if not refs:
+                    logger.warning(
+                        f"Bracket {getattr(raw, 'id', None)!r}: "
+                        f"Support{position}Limit has no reference; skipped"
+                    )
+                    continue
+                supports.append(IrBracketSupport(
+                    position=position,
+                    ref=refs[0],
+                    lap_distance=self._qty(getattr(limit, "lap_distance", None)),
+                ))
+        return supports
 
     def _bracket_plane(self, ug) -> IrPlane3D | None:
         """The bracket's own plane, when its UnboundedGeometry holds one."""
