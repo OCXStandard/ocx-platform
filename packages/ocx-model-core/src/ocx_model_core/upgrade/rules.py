@@ -10,6 +10,9 @@ from ocx_model_core.exeptions import ConversionError
 
 TARGET_VERSION = "3.2.0"
 
+# Targets reached through TARGET_VERSION: target -> the version its hop starts from.
+CHAINED_TARGETS: dict[str, str] = {"3.3.0rc1": TARGET_VERSION}
+
 GUID_RE = re.compile(
     r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 _GUID_SEPARATORS = re.compile(r"[\s{}()\-]")
@@ -143,8 +146,23 @@ REQUIRED_FILL = frozenset({
 OMIT_IF_EMPTY = frozenset({"ReferenceSurfacesT"})
 
 
+# 3.2.0 -> 3.3.0rc1 is additive: no renames or drops. Scalar 3.2.0 fields
+# that are lists in 3.3.0rc1 (Bracket PlateMaterial/Offset/OuterContour/...,
+# EndCut FeatureCope) are wrapped by the engine.
+HOP_RULESETS: dict[tuple[str, str], RuleSet] = {
+    ("3.2.0", "3.3.0rc1"): RuleSet("3.2.0", {}),
+}
+
+
 def ruleset(source_version: str, target_version: str = TARGET_VERSION) -> RuleSet:
-    """Rules upgrading *source_version* to *target_version*."""
+    """Rules of the single hop *source_version* -> *target_version*."""
+    if target_version in CHAINED_TARGETS:
+        try:
+            return HOP_RULESETS[(source_version, target_version)]
+        except KeyError:
+            raise ConversionError(
+                f"unsupported source version {source_version!r} "
+                f"for target {target_version!r}") from None
     if target_version != TARGET_VERSION:
         raise ConversionError(f"unsupported target version {target_version!r}")
     try:

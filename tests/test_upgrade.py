@@ -210,3 +210,32 @@ def test_binding_module_resolves_the_draft_330rc1_binding():
 def test_binding_module_unknown_version_raises():
     with pytest.raises(ConversionError, match="no OCX 9.9.9 binding"):
         binding_module("9.9.9")
+
+
+def test_ruleset_330rc1_hop_starts_at_320():
+    assert ruleset("3.2.0", "3.3.0rc1").source_version == "3.2.0"
+    with pytest.raises(ConversionError, match="for target '3.3.0rc1'"):
+        ruleset("3.1.0", "3.3.0rc1")
+
+
+def test_upgrade_310_to_330rc1_chains_through_320():
+    direct = Upgrader("3.1.0", "3.2.0")
+    direct.upgrade(_tc01())
+    chained = Upgrader("3.1.0", "3.3.0rc1")
+    out = chained.upgrade(_tc01())
+    assert type(out).__module__ == DRAFT_330RC1
+    assert out.schema_version == "3.3.0rc1"
+    assert [r.path for r in chained.dropped] == [r.path for r in direct.dropped]
+    assert [r.path for r in chained.synthesized] == [r.path for r in direct.synthesized]
+    assert chained.element_renames() == direct.element_renames()
+
+
+def test_upgrade_320_bracket_to_330rc1_wraps_list_fields():
+    decl = DeclarationOfOcxImport(name="ocx", version="3.2.0")
+    src = OcxParser().parse_from_string(
+        xml_str=(DATA / "ocx_320_stubs" / "bracket.3docx").read_text(encoding="utf-8"),
+        declaration=decl)
+    out = Upgrader("3.2.0", "3.3.0rc1").upgrade(src)
+    assert type(out).__module__ == DRAFT_330RC1
+    assert len(out.plate_material) == 1
+    assert len(out.outer_contour) == 1
