@@ -7,7 +7,7 @@ from ocx_model_core.builders.v3_builder import OcxV3Builder
 from ocx_model_core.parsers.dynamic_loader import DeclarationOfOcxImport, DynamicLoader
 from ocx_model_core.parsers.parser import OcxParser
 
-from tests.ocx330rc1_fixtures import stub_330rc1, write_model
+from tests.ocx330rc1_fixtures import brackets_model, stub_330rc1, write_model
 
 DRAFT_MODULE = "ocx_model_core._draft_bindings.ocx_330rc1.ocx_330rc1"
 
@@ -38,3 +38,15 @@ class TestRegistration:
         assert ir.schema_version == "3.3.0rc1"
         assert "nplcid22" in ir.plates
         assert ir.materials and ir.sections
+
+
+@pytest.fixture(scope="module")
+def brackets_ir(tmp_path_factory):
+    return build_ir(write_model(tmp_path_factory.mktemp("rc1"), brackets_model()))
+
+
+class TestBracketTopology:
+    def test_limited_by_topology(self, brackets_ir):
+        b = brackets_ir.brackets["bkt_lim"]
+        assert [(r.ref_type, r.local_ref) for r in b.limited_by] == [("GridRef", "F.0")]
+        assert b.supports == []

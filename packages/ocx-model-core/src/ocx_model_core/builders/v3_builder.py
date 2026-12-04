@@ -1360,6 +1360,7 @@ class OcxV3Builder(IOcxBuilder):
             outer_contour=self._build_contour(getattr(raw, "outer_contour", None)),
             plane=self._bracket_plane(getattr(raw, "unbounded_geometry", None)),
             offset=self._qty(getattr(raw, "offset", None)),
+            limited_by=self._limited_by_refs(_first(getattr(raw, "limited_by", None))),
         )
 
     def _bracket_plane(self, ug) -> IrPlane3D | None:
@@ -1475,6 +1476,53 @@ class OcxV3Builder(IOcxBuilder):
     # Panel
     # ------------------------------------------------------------------
 
+    # (attribute on LimitedBy / SupportLimit, normalised ref_type label);
+    # plate/pillar/bracket refs only occur in OCX 3.3 bracket supports.
+    _LIMIT_REF_ATTRS: tuple[tuple[str, str], ...] = (
+        ("panel_ref", "PanelRef"),
+        ("stiffener_ref", "StiffenerRef"),
+        ("seam_ref", "SeamRef"),
+        ("surface_ref", "SurfaceRef"),
+        ("edge_curve_ref", "EdgeCurveRef"),
+        ("grid_ref", "GridRef"),
+        ("edge_reinforcement_ref", "EdgeReinforcementRef"),
+        ("plate_ref", "PlateRef"),
+        ("pillar_ref", "PillarRef"),
+        ("bracket_ref", "BracketRef"),
+    )
+
+    def _limited_by_refs(self, container) -> list[IrLimitedByRef]:
+        """All boundary refs of a LimitedBy or SupportLimit element.
+
+        *Ref elements carry local_ref + guidref (+ optional ContourBounds);
+        FreeEdgeCurve3D is inline geometry identified by its name.
+        """
+        refs: list[IrLimitedByRef] = []
+        if container is None:
+            return refs
+        for attr, ref_type in self._LIMIT_REF_ATTRS:
+            for ref_raw in _children(getattr(container, attr, None)):
+                bounds = getattr(ref_raw, "contour_bounds", None)
+                refs.append(IrLimitedByRef(
+                    ref_type=ref_type,
+                    local_ref=getattr(ref_raw, "local_ref", None) or "",
+                    guidref=getattr(ref_raw, "guidref", None),
+                    ocx_ref_type=getattr(ref_raw, "ref_type", None),
+                    offset=self._qty(getattr(ref_raw, "offset", None)),
+                    offset_direction=self._vec(getattr(ref_raw, "offset_direction", None)),
+                    contour_mid_point=self._pt(getattr(bounds, "contour_mid_point", None)),
+                    contour_start=self._pt(getattr(bounds, "contour_start", None)),
+                    contour_end=self._pt(getattr(bounds, "contour_end", None)),
+                ))
+        for fec in _children(getattr(container, "free_edge_curve3_d", None)):
+            refs.append(IrLimitedByRef(
+                ref_type="FreeEdgeCurve3D",
+                local_ref=getattr(fec, "name", None) or "",
+                guidref=getattr(fec, "guidref", None),
+                curve=self._build_contour(fec),
+            ))
+        return refs
+
     def _build_panel(self, raw, ir: IrVessel, vessel_id: str) -> IrPanel | None:
         pid = getattr(raw, "id", None)
         if not pid:
@@ -1529,58 +1577,7 @@ class OcxV3Builder(IOcxBuilder):
                     edge_reinforcement_ids.append(obj.id)
 
         # --- limited-by references — collect ALL boundary ref types ---
-        limited_by_refs: list[IrLimitedByRef] = []
-        limited_by = getattr(raw, "limited_by", None)
-        if limited_by is not None:
-            # Each tuple: (attribute name on LimitedByT, normalised ref_type label)
-            # Standard *Ref elements carry local_ref + guidref.
-            _LB_ATTRS: list[tuple[str, str]] = [
-                ("panel_ref",               "PanelRef"),
-                ("stiffener_ref",           "StiffenerRef"),
-                ("seam_ref",                "SeamRef"),
-                ("surface_ref",             "SurfaceRef"),
-                ("edge_curve_ref",          "EdgeCurveRef"),
-                ("grid_ref",                "GridRef"),
-                ("edge_reinforcement_ref",  "EdgeReinforcementRef"),
-            ]
-            for attr, ref_type in _LB_ATTRS:
-                for ref_raw in getattr(limited_by, attr, []):
-                    local = getattr(ref_raw, "local_ref", None) or ""
-                    guid  = getattr(ref_raw, "guidref", None)
-                    # ref_type attr on the OCX element itself (e.g. "ocx:PanelRef")
-                    ocx_rt = getattr(ref_raw, "ref_type", None)
-                    bounds = getattr(ref_raw, "contour_bounds", None)
-                    limited_by_refs.append(
-                        IrLimitedByRef(
-                            ref_type=ref_type,
-                            local_ref=local,
-                            guidref=guid,
-                            ocx_ref_type=ocx_rt,
-                            offset=self._qty(getattr(ref_raw, "offset", None)),
-                            offset_direction=self._vec(getattr(ref_raw, "offset_direction", None)),
-                            contour_mid_point=self._pt(
-                                getattr(bounds, "contour_mid_point", None)),
-                            contour_start=self._pt(
-                                getattr(bounds, "contour_start", None)),
-                            contour_end=self._pt(
-                                getattr(bounds, "contour_end", None)),
-                        )
-                    )
-
-            # FreeEdgeCurve3D is an inline geometry element (no local_ref).
-            # Use guidref as identifier; fall back to name if guidref is absent.
-            for fec in getattr(limited_by, "free_edge_curve3_d", []):
-                guid = getattr(fec, "guidref", None)
-                name_val = getattr(fec, "name", None)
-                fec_curve = self._build_contour(fec)
-                limited_by_refs.append(
-                    IrLimitedByRef(
-                        ref_type="FreeEdgeCurve3D",
-                        local_ref=name_val or "",
-                        guidref=guid,
-                        curve=fec_curve,
-                    )
-                )
+        limited_by_refs = self._limited_by_refs(getattr(raw, "limited_by", None))
 
         seam_ids = self._build_seams_for_panel(raw, ir)
 
