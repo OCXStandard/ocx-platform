@@ -97,3 +97,55 @@ def test_units_default_from_root_units_ml():
     assert isinstance(up.units, UnitHelper)
     assert up.units.angle_unit() == "URad"
     assert up.units.to_si(1.0, "Um") == pytest.approx(1.0)
+
+class _RawFiller(_Filler):
+    def __init__(self, result):
+        super().__init__()
+        self.result = result
+
+    def fill(self, ctx):
+        self.calls.append(ctx)
+        return self.result(ctx) if callable(self.result) else self.result
+
+
+@pytest.mark.parametrize("result", [
+    None,
+    {"bulb_angle": 0.5},
+    FillResult(values=None),
+    FillResult(values=[("bulb_angle", 0.5)]),
+    lambda ctx: FillResult(values={"bulb_angle": ctx.quantity("bulb_angle", 0.5, "Um")},
+                           notes=["note"]),
+    FillResult(warnings=None),
+], ids=["none", "dict", "values-none", "values-list", "notes-list", "warnings-none"])
+def test_malformed_filler_result_falls_back_to_placeholder(result):
+    up = _upgrader(_RawFiller(result))
+    out = up.upgrade(_bulb())
+    assert out.bulb_angle.numericvalue == 0.0
+    assert up.filled == []
+    assert {s.field for s in up.synthesized} == {"bulb_angle", "bulb_outer_radius"}
+
+
+def test_mistyped_filler_values_fall_back_to_placeholder():
+    def result(ctx):
+        return FillResult(values={
+            "bulb_angle": 0.5,
+            "bulb_outer_radius": make("3.2.0", "BulbFlat", height=None),
+        })
+
+    up = _upgrader(_RawFiller(result))
+    out = up.upgrade(_bulb())
+    assert (out.bulb_angle.numericvalue, out.bulb_outer_radius.numericvalue) == (0.0, 0.0)
+    assert up.filled == []
+    assert {s.field for s in up.synthesized} == {"bulb_angle", "bulb_outer_radius"}
+
+
+def test_well_typed_value_kept_beside_mistyped_one():
+    def result(ctx):
+        return FillResult(values={"bulb_angle": ctx.quantity("bulb_angle", 0.5, "Um"),
+                                  "bulb_outer_radius": 0.008})
+
+    up = _upgrader(_RawFiller(result))
+    out = up.upgrade(_bulb())
+    assert out.bulb_angle.numericvalue == 0.5
+    assert [f.field for f in up.filled] == ["bulb_angle"]
+    assert [s.field for s in up.synthesized if s.cls == "BulbFlat"] == ["bulb_outer_radius"]

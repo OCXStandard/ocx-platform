@@ -18,7 +18,7 @@ from xsdata.formats.dataclass.models.generics import AnyElement, DerivedElement
 
 from ocx_model_core.exeptions import ConversionError
 from ocx_model_core.parsers.dynamic_loader import DeclarationOfOcxImport, DynamicLoader
-from ocx_model_core.upgrade.fillers.api import FillContext, FilledField, Filler
+from ocx_model_core.upgrade.fillers.api import FillContext, FilledField, Filler, FillResult
 from ocx_model_core.upgrade.fillers.units import UnitHelper
 from ocx_model_core.upgrade.rules import (
     CHAINED_TARGETS,
@@ -322,6 +322,7 @@ class Upgrader:
                      path: str, here: Owner) -> None:
         """Let matching fillers supply *missing* required fields into *kw*."""
         names = {c.__name__ for c in cls.__mro__}
+        th = self._type_hints(cls)
         for filler in self.fillers:
             left = tuple(n for n in missing if n not in kw)
             if not left:
@@ -335,12 +336,24 @@ class Upgrader:
             except Exception as exc:  # a plugin never fails a conversion
                 logger.warning("Filler {} failed at {}: {}", filler.name, path, exc)
                 continue
+            if not (isinstance(result, FillResult) and isinstance(result.values, dict)
+                    and isinstance(result.notes, dict)
+                    and isinstance(result.warnings, (list, tuple))):
+                logger.warning("Filler {} ({}) at {}: malformed result {!r}; ignored",
+                               filler.name, type(filler).__name__, path, result)
+                continue
             for warning in result.warnings:
                 logger.warning("Filler {} at {}: {}", filler.name, path, warning)
             for name, value in result.values.items():
                 if name not in left or value is None:
                     logger.debug("Filler {}: {}.{} is not missing; value ignored",
                                  filler.name, cls.__name__, name)
+                    continue
+                allowed = tuple(c for c in hint_members(th[name]) if isinstance(c, type))
+                if not isinstance(value, allowed):
+                    logger.warning("Filler {} ({}): {}.{} value of type {} is not a {}; ignored",
+                                   filler.name, type(filler).__name__, cls.__name__, name,
+                                   type(value).__name__, [c.__name__ for c in allowed])
                     continue
                 kw[name] = value
                 shown = (f"{value.numericvalue} {value.unit}"
