@@ -16,6 +16,7 @@ Usage::
     validator validate rules MODEL.3docx [--config FILE] [--category CAT] [--rule ID] ...
     validator convert MODEL.3docx [-o OUT.3docx] [--target VERSION] [--no-validate] [--force]
                       [--bracket-catalogue [--min-count N] [--catalogue-tol T]]
+                      [--no-fill NAME|all]...
 """
 from __future__ import annotations
 
@@ -439,6 +440,9 @@ def convert_cmd(
     catalogue_tol: float = typer.Option(
         1e-6, "--catalogue-tol", min=0.0,
         help="Catalogue matching tolerance (m, and |U·V| for orthogonality)."),
+    no_fill: list[str] | None = typer.Option(
+        None, "--no-fill",
+        help="Disable a filler by name (repeatable); 'all' disables every filler."),
 ) -> None:
     """Convert an OCX 3.x model to the latest (or --target) schema version.
 
@@ -454,7 +458,7 @@ def convert_cmd(
     )
 
     try:
-        session = open_conversion(model, target)
+        session = open_conversion(model, target, disable_fillers=no_fill or ())
         if bracket_catalogue:
             session.catalogue_brackets(tol=catalogue_tol, min_count=min_count)
         digits = session.target_version.replace(".", "")
@@ -470,11 +474,27 @@ def convert_cmd(
     status = {True: "valid", False: f"INVALID ({result.error_count} errors)",
               None: "not validated"}[result.valid]
     typer.echo(f"{model.name} {result.source_version} -> {result.target_version}: {status}; "
-               f"{len(result.dropped)} dropped, {len(result.synthesized)} synthesized")
+               f"{len(result.dropped)} dropped, {len(result.synthesized)} synthesized, "
+               f"{len(result.filled)} filled")
+    if result.filled:
+        _echo_filled(result.filled)
     if result.catalogue is not None:
         _echo_catalogue(result.catalogue)
     typer.echo(f"Written: {result.output}" if result.output else "Output not written.")
     raise typer.Exit(code=1 if result.valid is False else 0)
+
+
+def _echo_filled(filled) -> None:
+    """Print fills grouped by filler and field, with a sample note and all warnings."""
+    groups: dict[tuple[str, str, str], list] = {}
+    for f in filled:
+        groups.setdefault((f.filler, f.cls, f.field), []).append(f)
+    typer.echo("Filled:")
+    for (filler, cls, fname), items in sorted(groups.items()):
+        note = next((f.note for f in items if f.note), "")
+        typer.echo(f"  {filler} {cls}.{fname}: {len(items)}" + (f"  (e.g. {note})" if note else ""))
+    for warning in sorted({w for f in filled for w in f.warnings}):
+        typer.echo(f"  warning: {warning}")
 
 
 def _echo_catalogue(report) -> None:

@@ -63,3 +63,42 @@ def test_unsupported_version_exits_2(tmp_path):
 def test_unwritable_output_exits_3(model, tmp_path):
     out = tmp_path / "missing-dir" / "out.3docx"
     assert runner.invoke(app, ["convert", str(model), "-o", str(out)]).exit_code == 3
+
+
+FILL_MODEL = Path(__file__).parent / "data" / "fill" / "tr02_tc03_nast.3docx"
+
+
+@pytest.fixture()
+def bulb_model(tmp_path: Path) -> Path:
+    target = tmp_path / "bulb.3docx"
+    target.write_bytes(FILL_MODEL.read_bytes())
+    return target
+
+
+def test_fills_are_summarised(bulb_model):
+    result = runner.invoke(app, ["convert", str(bulb_model)])
+    assert result.exit_code == 0, result.output
+    assert "2 filled" in result.output
+    assert "Filled:" in result.output
+    assert "hp-bulb-flat BulbFlat.bulb_outer_radius: 1" in result.output
+    assert "r=7.950 mm" in result.output
+
+
+def test_no_fill_all(bulb_model):
+    result = runner.invoke(app, ["convert", str(bulb_model), "--no-fill", "all"])
+    assert result.exit_code == 0, result.output
+    assert "0 filled" in result.output
+    assert "Filled:" not in result.output
+
+
+def test_no_fill_by_name(bulb_model):
+    result = runner.invoke(app, ["convert", str(bulb_model), "--no-fill", "hp-bulb-flat"])
+    assert result.exit_code == 0, result.output
+    assert "0 filled" in result.output
+
+
+def test_no_fill_unknown_name_exits_2(bulb_model):
+    result = runner.invoke(app, ["convert", str(bulb_model), "--no-fill", "nope"])
+    assert result.exit_code == 2
+    assert "No such option" not in result.output
+    assert not (bulb_model.parent / "bulb_v320.3docx").exists()
