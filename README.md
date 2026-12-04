@@ -230,6 +230,9 @@ validator validate rules model.3docx --rule OCX-ID-002 --destination rules.md
 # (exit 0 ok / 1 output invalid / 2 cannot convert / 3 cannot write)
 validator convert model.3docx -o model_v320.3docx
 validator convert model.3docx --target 3.3.0rc1 --bracket-catalogue [--min-count N] [--catalogue-tol T]
+# required values new in the target (e.g. BulbFlat BulbAngle/BulbOuterRadius) are
+# filled by plugins (built-in: hp-bulb-flat); disable with --no-fill NAME or --no-fill all
+validator convert model.3docx --no-fill hp-bulb-flat
 
 # integrity manifest: salted aspect hashes + Merkle root (exit 0 ok / 1 changed or invalid / 2 cannot run / 3 cannot write)
 ocx-integrity keygen -o yard.key

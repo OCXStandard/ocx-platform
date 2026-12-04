@@ -4,6 +4,18 @@
 
 ### Added
 
+- Converter fill plugins (`ocx_model_core.upgrade.fillers`): required
+  target fields that the source cannot carry are offered to *fillers*
+  before the converter falls back to placeholders. Fillers are discovered
+  from built-ins plus the `ocx_model_core.fillers` entry-point group.
+  `open_conversion`/`convert` take `fillers=` / `disable_fillers=`, and
+  `ConversionResult.filled` lists `FilledField`s. CLI:
+  `validator convert --no-fill NAME|all` and a "Filled" summary.
+  - The built-in `hp-bulb-flat` filler sets the BulbFlat `BulbAngle`
+    (30°, in the document's angle unit; `URad` is declared when the
+    document has none) and `BulbOuterRadius` (HP radius estimator from
+    b, c = width − t, and t; R² 0.9996) when converting 3.0.x/3.1.0
+    models to 3.2.0+.
 - OCX 3.3.0 draft support as release candidate `3.3.0rc1`: vendored XSD
   (`schemas/ocx_330rc1/`), a generated draft binding in `_draft_bindings/`
   used by `DynamicLoader` when the `ocx` package lacks the version, namespace
