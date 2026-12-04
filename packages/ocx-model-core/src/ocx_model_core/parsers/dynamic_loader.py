@@ -18,6 +18,9 @@ from .base_parser import IModuleDeclaration
 
 T = TypeVar("T")
 
+_DRAFT_PACKAGE = "ocx_model_core._draft_bindings"
+_draft_warned: set[str] = set()
+
 
 class ModuleDeclaration(IModuleDeclaration, ABC):
     """General module declaration
@@ -65,20 +68,55 @@ class DynamicLoader:
     def _load(cls, declaration: str) -> Any:
         """Internal Method: Import the object from the declaration.
 
+        An ``ocx.*`` declaration that the installed ``ocx`` package cannot
+        provide falls back to a locally generated draft binding in
+        ``ocx_model_core._draft_bindings``.
+
         Args:
             declaration: The module declaration string.
         Returns:
             Return the loaded object, None if failed.
+        Raises:
+            ModuleNotFoundError: if a parent package is missing and no draft
+                binding exists either.
         """
-        obj_type = None
-        if (spec := importlib.util.find_spec(declaration)) is not None:
-            obj_type = importlib.util.module_from_spec(spec)
-            sys.modules[declaration] = obj_type
-            spec.loader.exec_module(obj_type)
-            # logger.debug(f"Loaded object {declaration!r} from location {spec.origin!r}")
-        else:
+        missing: ModuleNotFoundError | None = None
+        try:
+            spec = importlib.util.find_spec(declaration)
+        except ModuleNotFoundError as e:
+            spec, missing = None, e
+        if spec is None:
+            spec = cls._draft_spec(declaration)
+        if spec is None:
+            if missing is not None:
+                raise missing
             logger.error(f"No object {declaration!r}")
+            return None
+        obj_type = importlib.util.module_from_spec(spec)
+        sys.modules[declaration] = obj_type
+        # Register under the real name too: typing.get_type_hints resolves
+        # the dataclasses' string annotations via sys.modules[cls.__module__].
+        sys.modules[spec.name] = obj_type
+        spec.loader.exec_module(obj_type)
         return obj_type
+
+    @staticmethod
+    def _draft_spec(declaration: str):
+        """Spec of the draft binding standing in for an ``ocx.*`` declaration."""
+        if not declaration.startswith("ocx."):
+            return None
+        draft = f"{_DRAFT_PACKAGE}.{declaration.removeprefix('ocx.')}"
+        try:
+            spec = importlib.util.find_spec(draft)
+        except ModuleNotFoundError:
+            return None
+        if spec is not None and declaration not in _draft_warned:
+            _draft_warned.add(declaration)
+            logger.warning(
+                f"{declaration!r} is not in the installed ocx package; "
+                f"using the draft binding {draft!r}"
+            )
+        return spec
 
     @classmethod
     def import_module(cls, module_declaration: IModuleDeclaration) -> ModuleType:
