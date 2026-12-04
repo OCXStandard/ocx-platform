@@ -172,3 +172,23 @@ def test_cli_bracket_catalogue_with_320_target_exits_2(model, tmp_path):
                                  "--bracket-catalogue"])
     assert result.exit_code == 2
     assert not (tmp_path / "x.3docx").exists()
+
+
+TC08 = Path(__file__).resolve().parents[1] / "models" / "TR02" / "TR02_TC08_nast.3docx"
+
+
+@pytest.mark.skipif(not TC08.exists(), reason="acceptance model models/TR02/TR02_TC08_nast.3docx "
+                                              "is not available (git-ignored)")
+def test_tc08_acceptance(tmp_path):
+    session = open_conversion(TC08, target="3.3.0rc1")
+    counts = {c: len(getattr(session.ir, c)) for c in ("plates", "stiffeners", "panels",
+                                                         "brackets")}
+    report = session.catalogue_brackets()
+    assert sorted(len(e.instances) for e in report.entries) == [1, 27, 28, 56]
+    assert report.instance_count == 112 and report.skipped == []
+    result = session.write(tmp_path / "tc08_330rc1.3docx")
+    assert result.valid is True, result.error_count
+    _, ir = _ir(tmp_path / "tc08_330rc1.3docx")
+    assert {c: len(getattr(ir, c)) for c in counts} == counts
+    assert len(ir.bracket_catalogue.brackets) == 4
+    assert sum(b.catalogue_bracket_ref is not None for b in ir.brackets.values()) == 112
