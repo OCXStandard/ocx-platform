@@ -65,6 +65,48 @@ def test_bracket_thickness_edit_on_330rc1_target(model, tmp_path):
 
 
 NS = "https://3docx.org/fileadmin//ocx_schema//V330rc1//OCX_Schema.xsd"
+_COPE = ('<ocx:FeatureCope><ocx:CopeRadius numericvalue="25.0" unit="u2"/>'
+         '<ocx:CopeHeight numericvalue="30.0" unit="u2"/></ocx:FeatureCope>')
+
+
+@pytest.fixture()
+def coped_model(model: Path) -> Path:
+    """Every bracket of :func:`model` with a (3.2.0-style, unplaced) FeatureCope."""
+    text = model.read_text(encoding="utf-8")
+    model.write_text(text.replace("</ocx:BracketParameters>",
+                                  _COPE + "</ocx:BracketParameters>"), encoding="utf-8")
+    return model
+
+
+def _assert_corner1_copes(params: list) -> None:
+    assert params
+    for p in params:
+        assert p.find(f"{{{NS}}}FeatureCope") is None
+        copes = p.findall(f"{{{NS}}}BracketCope")
+        assert [c.get("corner") for c in copes] == ["1"]
+        assert copes[0].find(f"{{{NS}}}CopeRadius").get("numericvalue") == "25.0"
+        assert copes[0].find(f"{{{NS}}}CopeHeight").get("numericvalue") == "30.0"
+
+
+def test_bracket_feature_cope_becomes_corner1_bracket_cope(coped_model, tmp_path):
+    out = tmp_path / "plain.3docx"
+    result = convert(coped_model, out, target="3.3.0rc1")
+    assert result.valid is True, result.error_count
+    assert not [s for s in result.synthesized if s.field == "corner"]
+    _assert_corner1_copes(etree.parse(str(out)).findall(f".//{{{NS}}}BracketParameters"))
+    _, ir = _ir(out)
+    for b in ir.brackets.values():
+        assert b.feature_cope is None
+        assert [c.corner for c in b.bracket_copes] == [1]
+
+
+def test_catalogue_feature_cope_becomes_corner1_bracket_cope(coped_model, tmp_path):
+    out = tmp_path / "catalogue.3docx"
+    _, result = _write_catalogued(coped_model, out)
+    assert result.valid is True, result.error_count
+    tree = etree.parse(str(out))
+    _assert_corner1_copes(tree.findall(f".//{{{NS}}}CatalogueBracketParameters")
+                          + tree.findall(f".//{{{NS}}}BracketParameters"))
 
 
 def _write_catalogued(model: Path, out: Path):

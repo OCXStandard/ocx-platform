@@ -227,7 +227,8 @@ def test_upgrade_310_to_330rc1_chains_through_320():
     assert out.schema_version == "3.3.0rc1"
     assert [r.path for r in chained.dropped] == [r.path for r in direct.dropped]
     assert [r.path for r in chained.synthesized] == [r.path for r in direct.synthesized]
-    assert chained.element_renames() == direct.element_renames()
+    assert chained.element_renames() == {
+        **direct.element_renames(), ("BracketParameters", "FeatureCope"): "BracketCope"}
 
 
 def test_upgrade_320_bracket_to_330rc1_wraps_list_fields():

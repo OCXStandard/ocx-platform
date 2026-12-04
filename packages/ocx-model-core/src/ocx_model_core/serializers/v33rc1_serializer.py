@@ -140,10 +140,13 @@ def _bracket_catalogue(holder: Any, cat: IrBracketCatalogue) -> Any:
         params.udirection = _vector(_cls(params_cls, "udirection"), e.udirection)
         params.vdirection = _vector(_cls(params_cls, "vdirection"), e.vdirection)
         params.origin = _point(_cls(params_cls, "origin"), e.origin)
+        cope_cls = _cls(params_cls, "bracket_cope")
+        params.bracket_cope = [_cope(cope_cls, c) for c in e.bracket_copes]
         if e.feature_cope is not None:
-            params.feature_cope = _cope(_cls(params_cls, "feature_cope"), e.feature_cope)
-        params.bracket_cope = [_cope(_cls(params_cls, "bracket_cope"), c)
-                               for c in e.bracket_copes]
+            # FeatureCope is deprecated on 3.3 brackets: the unplaced cope sits at C1.
+            first = _cope(cope_cls, e.feature_cope)
+            first.corner = 1
+            params.bracket_cope.insert(0, first)
         contour = new_binding(_cls(entry_cls, "outer_contour"))
         _write_curve(contour, e.outer_contour, f"{e.id}_contour")
         entry = new_binding(entry_cls, id=e.id, name=e.name, guidref=e.guidref,

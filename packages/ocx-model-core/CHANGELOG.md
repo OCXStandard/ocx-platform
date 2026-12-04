@@ -57,6 +57,11 @@
   lists were edited after parsing.
 - Converted models now carry `xsi:schemaLocation` on the root element
   (the target namespace URL twice, as in the source models).
+- Converting to 3.3.0rc1 turns the bracket `FeatureCope` (deprecated on
+  brackets in 3.3) into a `BracketCope` at corner 1, the bracket origin.
+  This applies to plain `BracketParameters` and to bracket-catalogue entries.
+  The upgrade `RuleSet` gains `fills`, exact values for target-required
+  fields such as `BracketCope@corner`.
 
 ### Removed
 

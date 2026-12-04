@@ -49,7 +49,11 @@ identical control polygon (max deviation 0.0, z = 0). Expected outcome:
 
 **Upgrade (chained).** `Upgrader` supports target `3.3.0rc1` by chaining:
 source → 3.2.0 with the existing rule sets, then a 3.2.0 → 3.3.0rc1 hop.
-The hop's rule set is (near) empty because 3.3 is additive; fields that are
+The hop's rule set is nearly empty because 3.3 is mostly additive. The
+exception is the bracket cope: the single, unplaced 3.2.0
+`BracketParameters/FeatureCope` (deprecated on brackets in 3.3) is renamed to
+`BracketCope` with `corner="1"`, the bracket origin, via a rule-set `fills`
+entry. Catalogue entries get the same mapping. Fields that are
 scalar in 3.2.0 but lists in 3.3.0rc1 (`Bracket.plate_material`, `offset`,
 `outer_contour`, `cut_by`, `stiffened_by`; `EndCut*.feature_cope`) are
 wrapped into one-item lists — generically by the engine if it does not

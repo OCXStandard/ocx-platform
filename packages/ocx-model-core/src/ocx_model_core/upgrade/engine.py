@@ -350,6 +350,11 @@ class Upgrader:
             self._report_drop(path, here, type(obj).__name__, f.name, val, drop.reason)
         for f in dataclasses.fields(cls):
             if f.init and f.name not in kw and self._required(cls, f):
+                fill = next((self.rules.fills[(c.__name__, f.name)] for c in cls.__mro__
+                             if (c.__name__, f.name) in self.rules.fills), None)
+                if fill is not None:
+                    kw[f.name] = fill
+                    continue
                 kw[f.name] = self._synthesize(th[f.name], f.name, f"{path}/{f.name}")
                 self.synthesized.append(
                     SynthesizedField(path, here[0], here[1], cls.__name__, f.name))

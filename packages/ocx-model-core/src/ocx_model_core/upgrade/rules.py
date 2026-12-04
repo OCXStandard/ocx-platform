@@ -40,14 +40,17 @@ class Drop:
 
 @dataclass(frozen=True)
 class RuleSet:
-    """Rename and drop rules, keyed ``(binding class name | None, field)``.
+    """Rename, drop and fill rules, keyed ``(binding class name | None, field)``.
 
     Keys are matched along the source class MRO, so a key on a base type
-    (``ReferenceBaseT``) covers every subclass.
+    (``ReferenceBaseT``) covers every subclass. *fills* are keyed on the
+    target class and give the exact value of a required target field the
+    source cannot carry.
     """
     source_version: str
     field_renames: Mapping[tuple[str | None, str], str]
     drops: Mapping[tuple[str, str], Drop] = field(default_factory=dict)
+    fills: Mapping[tuple[str, str], Any] = field(default_factory=dict)
 
 
 def _half_of_width(obj: Any) -> bool:
@@ -146,11 +149,15 @@ REQUIRED_FILL = frozenset({
 OMIT_IF_EMPTY = frozenset({"ReferenceSurfacesT"})
 
 
-# 3.2.0 -> 3.3.0rc1 is additive: no renames or drops. Scalar 3.2.0 fields
-# that are lists in 3.3.0rc1 (Bracket PlateMaterial/Offset/OuterContour/...,
-# EndCut FeatureCope) are wrapped by the engine.
+# 3.2.0 -> 3.3.0rc1 is additive except for the bracket cope: the single,
+# unplaced 3.2.0 FeatureCope sits at the bracket origin, i.e. corner C1, and
+# becomes a BracketCope there (FeatureCope is deprecated on brackets in 3.3).
+# Scalar 3.2.0 fields that are lists in 3.3.0rc1 (Bracket PlateMaterial/
+# Offset/OuterContour/..., EndCut FeatureCope) are wrapped by the engine.
 HOP_RULESETS: dict[tuple[str, str], RuleSet] = {
-    ("3.2.0", "3.3.0rc1"): RuleSet("3.2.0", {}),
+    ("3.2.0", "3.3.0rc1"): RuleSet(
+        "3.2.0", {("BracketParametersT", "feature_cope"): "bracket_cope"},
+        fills={("BracketCopeT", "corner"): 1}),
 }
 
 
