@@ -2,7 +2,7 @@
 
 1. the output is XSD-valid 3.2.0;
 2. the IR built from the output equals the IR built from the source, after
-   resetting the reported (dropped / synthesized) fields on both sides;
+   resetting the reported (dropped / synthesized / filled) fields on both sides;
 3. integrity manifests of the two normalised IRs show no change;
 4. a native 3.2.0 model round-trips XML-equivalent.
 """
@@ -215,14 +215,14 @@ def test_criterion_1_output_is_schema_valid(converted):
 
 def test_criterion_2_ir_is_preserved(converted):
     src, dst, result = converted
-    reports = result.dropped + result.synthesized
+    reports = result.dropped + result.synthesized + result.filled
     a, b = normalise(build(src), reports), normalise(build(dst), reports)
     assert first_diff(plain(a), plain(b)) is None
 
 
 def test_criterion_3_integrity_manifest_is_clean(converted):
     src, dst, result = converted
-    reports = result.dropped + result.synthesized
+    reports = result.dropped + result.synthesized + result.filled
     key = b"k" * 32
     report = diff_manifests(
         build_manifest(normalise(build(src), reports), key, created="x"),

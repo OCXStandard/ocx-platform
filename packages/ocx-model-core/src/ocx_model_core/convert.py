@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import os
 import re
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -28,7 +29,14 @@ from ocx_model_core.parsers.parser import OcxParser
 from ocx_model_core.serializers.base import OWNED_COLLECTIONS
 from ocx_model_core.serializers.factory import get_serializer, latest_version
 from ocx_model_core.serializers.order import restore_choice_order, target_xsds
-from ocx_model_core.upgrade.engine import DroppedField, SynthesizedField, Upgrader
+from ocx_model_core.upgrade.engine import (
+    DroppedField,
+    SynthesizedField,
+    Upgrader,
+    binding_module,
+)
+from ocx_model_core.upgrade.fillers import FilledField, Filler, load_fillers
+from ocx_model_core.upgrade.fillers.units import declare_radian
 from ocx_model_core.validation.schema import validate_schema
 
 SOURCE_VERSIONS: tuple[str, ...] = ("3.0.0", "3.0.1", "3.1.0", "3.2.0")
@@ -48,12 +56,17 @@ class ConversionResult:
     dropped: list[DroppedField] = field(default_factory=list)
     synthesized: list[SynthesizedField] = field(default_factory=list)
     catalogue: CatalogueReport | None = None  # set when brackets were catalogued
+    filled: list[FilledField] = field(default_factory=list)
 
 
 class ConversionSession:
     """A parsed source model, its editable IR and the upgraded skeleton."""
 
-    def __init__(self, src: str | Path, target: str = "latest"):
+    def __init__(self, src: str | Path, target: str = "latest",
+                 fillers: Sequence[Filler] | None = None,
+                 disable_fillers: Collection[str] = ()):
+        if fillers is None:
+            fillers = load_fillers(disable_fillers)
         self.source = Path(src)
         self.target_version = latest_version() if target == "latest" else target
         self._serializer = get_serializer(self.target_version)
@@ -66,15 +79,18 @@ class ConversionSession:
                 f"supported: {', '.join(SOURCE_VERSIONS)}")
         self.ir: IrVessel = get_builder(self.source_version).build(root)
         self.baseline = {c: copy.deepcopy(getattr(self.ir, c)) for c in OWNED_COLLECTIONS}
-        upgrader = Upgrader(self.source_version, self.target_version)
+        upgrader = Upgrader(self.source_version, self.target_version, fillers=fillers)
         self.skeleton = upgrader.upgrade(root)
         self.dropped = list(upgrader.dropped)
         self.synthesized = list(upgrader.synthesized)
+        self.filled = list(upgrader.filled)
+        if upgrader.units is not None and upgrader.units.needs_radian:
+            declare_radian(self.skeleton, binding_module(self.target_version))
         self._element_renames = upgrader.element_renames()
         self.catalogue: CatalogueReport | None = None
-        logger.info("Opened {} ({} → {}): {} dropped, {} synthesized", self.source,
+        logger.info("Opened {} ({} → {}): {} dropped, {} synthesized, {} filled", self.source,
                     self.source_version, self.target_version, len(self.dropped),
-                    len(self.synthesized))
+                    len(self.synthesized), len(self.filled))
 
     def catalogue_brackets(self, tol: float = 1e-6, min_count: int = 1) -> CatalogueReport:
         """Collect identical brackets into a BracketCatalogue (OCX 3.3+ targets).
@@ -136,23 +152,33 @@ class ConversionSession:
         return ConversionResult(
             self.source_version, self.target_version, output, valid, error_count,
             self._stats.overlaid, self._stats.added, self._stats.removed,
-            list(self.dropped), list(self.synthesized), self.catalogue)
+            list(self.dropped), list(self.synthesized), self.catalogue,
+            filled=list(self.filled))
 
 
-def open_conversion(src: str | Path, target: str = "latest") -> ConversionSession:
-    """Parse *src*, build its IR and upgrade its binding tree to *target*."""
-    return ConversionSession(src, target)
+def open_conversion(src: str | Path, target: str = "latest",
+                    fillers: Sequence[Filler] | None = None,
+                    disable_fillers: Collection[str] = ()) -> ConversionSession:
+    """Parse *src*, build its IR and upgrade its binding tree to *target*.
+
+    *fillers* None loads all discovered fillers minus *disable_fillers*
+    (``"all"`` disables every filler); an explicit sequence is used as given.
+    """
+    return ConversionSession(src, target, fillers=fillers, disable_fillers=disable_fillers)
 
 
 def convert(src: str | Path, dst: str | Path, target: str = "latest",
             validate: bool = True, force: bool = False, bracket_catalogue: bool = False,
-            catalogue_tol: float = 1e-6, min_count: int = 1) -> ConversionResult:
+            catalogue_tol: float = 1e-6, min_count: int = 1,
+            fillers: Sequence[Filler] | None = None,
+            disable_fillers: Collection[str] = ()) -> ConversionResult:
     """Convert *src* to *target* and write it to *dst*.
 
     With *bracket_catalogue* identical brackets are first collected into a
-    ``BracketCatalogue`` (needs an OCX 3.3 target).
+    ``BracketCatalogue`` (needs an OCX 3.3 target). *fillers* /
+    *disable_fillers* as in :func:`open_conversion`.
     """
-    session = open_conversion(src, target)
+    session = open_conversion(src, target, fillers=fillers, disable_fillers=disable_fillers)
     if bracket_catalogue:
         session.catalogue_brackets(tol=catalogue_tol, min_count=min_count)
     return session.write(dst, validate=validate, force=force)
