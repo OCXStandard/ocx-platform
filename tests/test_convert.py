@@ -31,6 +31,18 @@ def test_convert_writes_a_valid_320_model(tmp_path):
     assert OcxParser().parse(str(dst)).schema_version == "3.2.0"
 
 
+@pytest.mark.parametrize("target", ["3.2.0", "3.3.0rc1"])
+def test_root_carries_schema_location_of_target(tmp_path, target):
+    from lxml import etree
+    dst = tmp_path / "out.3docx"
+    convert(MODEL, dst, target=target, validate=False)
+    root = etree.parse(str(dst)).getroot()
+    ns = etree.QName(root).namespace
+    assert f"V{target.replace('.', '')}" in ns
+    loc = root.get("{http://www.w3.org/2001/XMLSchema-instance}schemaLocation")
+    assert loc == f"{ns} {ns}"
+
+
 def test_output_must_differ_from_source(tmp_path):
     src = tmp_path / "m.3docx"
     src.write_bytes(MODEL.read_bytes())

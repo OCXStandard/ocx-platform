@@ -55,6 +55,8 @@
   (some bindings are slotted, so nothing is attached to binding instances).
   `OcxV3Builder` uses that order and falls back to grouping by type when the
   lists were edited after parsing.
+- Converted models now carry `xsi:schemaLocation` on the root element
+  (the target namespace URL twice, as in the source models).
 
 ### Removed
 

@@ -95,8 +95,11 @@ class ConversionSession:
         """Overlay the IR onto a copy of the skeleton and serialize it."""
         skeleton = copy.deepcopy(self.skeleton)
         self._stats = self._serializer.serialize(self.ir, self.baseline, skeleton)
-        xml = XmlSerializer(config=SerializerConfig(indent="  ")).render(
-            skeleton, ns_map={"ocx": type(skeleton).Meta.namespace, "unitsml": _UNITSML_NS})
+        ns = type(skeleton).Meta.namespace
+        # OCX namespaces double as the schema URL.
+        config = SerializerConfig(indent="  ", schema_location=f"{ns} {ns}")
+        xml = XmlSerializer(config=config).render(
+            skeleton, ns_map={"ocx": ns, "unitsml": _UNITSML_NS})
         ordered = restore_choice_order(self.source_xml, xml.encode("utf-8"),
                                        target_xsds(self.target_version), self._element_renames)
         return self._serializer.postprocess(ordered)
