@@ -1,4 +1,5 @@
 """OCX Parser module."""
+import dataclasses
 import re
 from abc import ABC
 from pathlib import Path
@@ -21,6 +22,51 @@ from .dynamic_loader import DeclarationOfOcxImport, DynamicLoader
 from .version import detect_schema_version
 
 T = TypeVar("T")
+
+class CurveList(list):
+    """A binding's per-type curve list (``line3_d``, ``nurbs3_d``, …) that also
+    carries ``document_order``: all curve children of the owning element (a
+    ``CompositeCurve3D``, an ``OuterContour``, …), of every type, in document
+    order.
+
+    The bindings keep one list per curve type, so mixed Line/Arc/NURBS chains
+    lose their order when bound. Some bindings use ``__slots__``, so the order
+    is carried by the lists rather than by an attribute on the owner.
+    """
+
+    document_order: list
+
+
+_CURVE_TAGS = frozenset({"Line3D", "CircumArc3D", "NURBS3D", "PolyLine3D",
+                         "Circle3D", "CircumCircle3D", "Ellipse3D",
+                         "CompositeCurve3D"})
+
+
+class _CurveOrderXmlParser(XmlParser):
+    """XmlParser that records the order of mixed curve children (see :class:`CurveList`)."""
+
+    def end(self, queue, objects, qname, text, tail) -> bool:
+        node = queue[-1]
+        position = getattr(node, "position", None)
+        curves = None
+        if position is not None and len(objects) - position >= 2:
+            children = [(q.rsplit("}", 1)[-1], v) for q, v in objects[position:]
+                        if q is not None]
+            curves = [v for tag, v in children if tag in _CURVE_TAGS]
+            if len({tag for tag, _ in children if tag in _CURVE_TAGS}) < 2:
+                curves = None  # single-type lists already keep document order
+        result = super().end(queue, objects, qname, text, tail)
+        if curves:
+            obj = next((v for q, v in reversed(objects) if q is not None), None)
+            if dataclasses.is_dataclass(obj):
+                ids = {id(c) for c in curves}
+                for f in dataclasses.fields(obj):
+                    value = getattr(obj, f.name, None)
+                    if isinstance(value, list) and any(id(v) in ids for v in value):
+                        tagged = CurveList(value)
+                        tagged.document_order = curves
+                        setattr(obj, f.name, tagged)
+        return result
 
 class OcxVersion:
     """Find the schema version of an 3Docx XML model."""
@@ -82,7 +128,7 @@ class OcxParser(IParser, ABC):
             declaration = DeclarationOfOcxImport("ocx", version)
             # Load target schema version module
             ocx_module = DynamicLoader.import_module(declaration)
-            ocx_parser = XmlParser(
+            ocx_parser = _CurveOrderXmlParser(
                 handler=LxmlEventHandler,
                 config=self._parser_config,
                 context=self._context,
@@ -114,7 +160,7 @@ class OcxParser(IParser, ABC):
         try:
             # Load target schema version module (side effect: registers bindings)
             DynamicLoader.import_module(declaration)
-            ocx_parser = XmlParser(
+            ocx_parser = _CurveOrderXmlParser(
                 handler=LxmlEventHandler,
                 config=self._parser_config,
                 context=self._context,

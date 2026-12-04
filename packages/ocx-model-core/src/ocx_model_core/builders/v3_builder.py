@@ -99,6 +99,7 @@ from ocx_model_core.model.ir import (
 )
 from ocx_model_core.model.ir.geometry import IrUnboundedGeometry
 from ocx_model_core.model.units import build_unit_registry
+from ocx_model_core.parsers.parser import CurveList
 
 from .base import IOcxBuilder, MetaData
 
@@ -422,6 +423,21 @@ class OcxV3Builder(IOcxBuilder):
     _CONTOUR_ATTRS = ("composite_curve3_d", "nurbs3_d", "line3_d",
                       "poly_line3_d", "circum_arc3_d", "ellipse3_d",
                       "circle3_d", "circum_circle3_d")
+    _SEGMENT_ATTRS = ("line3_d", "poly_line3_d", "circum_arc3_d",
+                      "circle3_d", "ellipse3_d", "nurbs3_d")
+
+    @staticmethod
+    def _curves_in_document_order(container, attrs) -> list:
+        """The curve children of *container* found under *attrs*, in document
+        order when the parser recorded it (:class:`CurveList`), else grouped by
+        attribute. A recorded order that no longer matches the lists is ignored."""
+        values = [getattr(container, attr, None) for attr in attrs]
+        grouped = [c for v in values if v is not None
+                   for c in (v if isinstance(v, (list, tuple)) else [v])]
+        ordered = next((v.document_order for v in values if isinstance(v, CurveList)), None)
+        if ordered is None or sorted(map(id, ordered)) != sorted(map(id, grouped)):
+            return grouped
+        return ordered
 
     def _build_curve(self, elem):
         """Dispatch a raw OCX curve element to its IR curve type."""
@@ -432,12 +448,10 @@ class OcxV3Builder(IOcxBuilder):
         cid = getattr(elem, "id", None)
         if "compositecurve" in name:
             segs = []
-            for attr in ("line3_d", "poly_line3_d", "circum_arc3_d",
-                         "circle3_d", "ellipse3_d", "nurbs3_d"):
-                for seg in getattr(elem, attr, None) or []:
-                    built = self._build_curve(seg)
-                    if built is not None:
-                        segs.append(built)
+            for seg in self._curves_in_document_order(elem, self._SEGMENT_ATTRS):
+                built = self._build_curve(seg)
+                if built is not None:
+                    segs.append(built)
             return IrCompositeCurve3D(curve_length=cl, id=cid, segments=segs)
         if "polyline" in name:
             verts = [self._pt(p) for p in getattr(elem, "point3_d", None) or []]
@@ -510,15 +524,10 @@ class OcxV3Builder(IOcxBuilder):
         if container is None:
             return None
         curves = []
-        for attr in self._CONTOUR_ATTRS:
-            val = getattr(container, attr, None)
-            if val is None:
-                continue
-            elems = val if isinstance(val, (list, tuple)) else [val]
-            for elem in elems:
-                built = self._build_curve(elem)
-                if built is not None:
-                    curves.append(built)
+        for elem in self._curves_in_document_order(container, self._CONTOUR_ATTRS):
+            built = self._build_curve(elem)
+            if built is not None:
+                curves.append(built)
         if not curves:
             return None
         if len(curves) == 1:

@@ -1978,6 +1978,6 @@ git commit -m "docs: 3.3.0rc1 conversion target and bracket catalogue" -m "Co-au
 
 ## Known limitations (not prototyped beyond what is stated)
 
-- ~~A **mixed-type** `CompositeCurve3D` loses its segment order.~~ Fixed in 9d9f9f4: `OcxV33rc1Serializer.postprocess` re-sorts the segments of catalogue contours and instance support limits into chain order in the written XML. On re-parse the builder still reads composite segments grouped by type. That builder limitation predates this feature and affects every schema version.
+- ~~A **mixed-type** `CompositeCurve3D` loses its segment order.~~ Fixed in 9d9f9f4: `OcxV33rc1Serializer.postprocess` re-sorts the segments of catalogue contours and instance support limits into chain order in the written XML. The builder now also keeps composite segments in document order on re-parse (see the ocx-model-core CHANGELOG "Fixed" entry).
 - `BracketCope` lists with `corner` on catalogue entries are written by `_cope`, but were exercised only through TC08's `FeatureCope` (whose `cope_length` is `None`).
 - `CatalogueBracket.connection_kind` is always left empty, because the IR has no source for it.

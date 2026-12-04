@@ -33,8 +33,7 @@
   `OcxV33rc1Serializer.postprocess` re-sorts the segments of written
   `CompositeCurve3D`s (catalogue contours, instance support limits) into chain
   order, so mixed-type composites (e.g. Line + CircumArc) keep their segment
-  order in the XML. Re-parsing still reads composite segments grouped by type
-  (a builder limitation shared by all schema versions).
+  order in the XML.
 - `IOcxSerializer.postprocess` hook. The serializer field writers
   (`set_field`/`set_ref`/`ensure`) write item 0 of list-typed fields.
 
@@ -44,6 +43,18 @@
   which also exists in OCX 3.0–3.2. Brackets parsed from 3.0–3.2 models
   therefore now carry their `LimitedBy` references (previously always
   empty); all other 3.0–3.2 IR output is unchanged.
+
+### Fixed
+
+- `IrCompositeCurve3D.segments` and multi-curve contours (`Contour3D_T`,
+  e.g. `OuterContour`) now follow the XML document order of their curve
+  children for every schema version. The bindings keep one list per curve
+  type, so mixed chains (e.g. Line, CircumArc, Line) used to come back
+  grouped by type. `OcxParser` wraps those per-type lists in
+  `parsers.parser.CurveList`, which records the order as `document_order`
+  (some bindings are slotted, so nothing is attached to binding instances).
+  `OcxV3Builder` uses that order and falls back to grouping by type when the
+  lists were edited after parsing.
 
 ### Removed
 
