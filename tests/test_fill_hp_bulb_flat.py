@@ -77,9 +77,10 @@ def test_catalogue_c_tie_takes_smaller_b():
 def test_fills_angle_in_radians_and_radius_in_height_unit():
     res = HpBulbFlatFiller().fill(_ctx())
     angle, radius = res.values["bulb_angle"], res.values["bulb_outer_radius"]
-    assert isinstance(angle, M.BulbAngle)
+    # compare by name: other suites' parses reload the binding module, so M's classes may be stale
+    assert type(angle).__name__ == "BulbAngle"
     assert (angle.numericvalue, angle.unit) == (pytest.approx(math.radians(30)), "URad")
-    assert isinstance(radius, M.BulbOuterRadius)
+    assert type(radius).__name__ == "BulbOuterRadius"
     assert radius.unit == "Um"
     assert radius.numericvalue == pytest.approx(estimate_radius_mm(200, 27.85, 10) / 1000)
     assert radius.numericvalue == pytest.approx(0.0079501, abs=1e-7)
