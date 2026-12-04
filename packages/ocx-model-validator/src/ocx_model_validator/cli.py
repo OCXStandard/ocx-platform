@@ -15,6 +15,7 @@ Usage::
     validator validate schema MODEL.3docx [--max-errors N]
     validator validate rules MODEL.3docx [--config FILE] [--category CAT] [--rule ID] ...
     validator convert MODEL.3docx [-o OUT.3docx] [--target VERSION] [--no-validate] [--force]
+                      [--bracket-catalogue [--min-count N] [--catalogue-tol T]]
 """
 from __future__ import annotations
 
@@ -429,6 +430,15 @@ def convert_cmd(
         False, "--no-validate", help="Skip XSD validation of the output."),
     force: bool = typer.Option(
         False, "--force", help="Keep the output even when it fails XSD validation."),
+    bracket_catalogue: bool = typer.Option(
+        False, "--bracket-catalogue",
+        help="Collect identical brackets into a BracketCatalogue (target 3.3.0rc1 or later)."),
+    min_count: int = typer.Option(
+        1, "--min-count", min=1,
+        help="Minimum number of identical brackets that form a catalogue entry."),
+    catalogue_tol: float = typer.Option(
+        1e-6, "--catalogue-tol", min=0.0,
+        help="Catalogue matching tolerance (m, and |U·V| for orthogonality)."),
 ) -> None:
     """Convert an OCX 3.x model to the latest (or --target) schema version.
 
@@ -445,6 +455,8 @@ def convert_cmd(
 
     try:
         session = open_conversion(model, target)
+        if bracket_catalogue:
+            session.catalogue_brackets(tol=catalogue_tol, min_count=min_count)
         digits = session.target_version.replace(".", "")
         dst = output or model.with_name(f"{model.stem}_v{digits}.3docx")
         result = session.write(dst, validate=not no_validate, force=force)
@@ -459,8 +471,28 @@ def convert_cmd(
               None: "not validated"}[result.valid]
     typer.echo(f"{model.name} {result.source_version} -> {result.target_version}: {status}; "
                f"{len(result.dropped)} dropped, {len(result.synthesized)} synthesized")
+    if result.catalogue is not None:
+        _echo_catalogue(result.catalogue)
     typer.echo(f"Written: {result.output}" if result.output else "Output not written.")
     raise typer.Exit(code=1 if result.valid is False else 0)
+
+
+def _echo_catalogue(report) -> None:
+    """Print the bracket-catalogue summary of a conversion."""
+    from collections import Counter
+
+    typer.echo(f"Bracket catalogue: {len(report.entries)} entries, "
+               f"{report.instance_count} instances, {len(report.skipped)} skipped")
+    for entry in report.entries:
+        typer.echo(f"  {entry.id} {entry.name}: {len(entry.instances)} instances")
+    for reason, count in sorted(Counter(s.reason for s in report.skipped).items()):
+        typer.echo(f"  skipped ({reason}): {count}")
+    if report.synthesized_supports:
+        typer.echo(f"  {len(report.synthesized_supports)} instances got placeholder "
+                   "FreeEdgeCurve3D supports (Support1Limit..Support3Limit)")
+    if report.dropped_planes:
+        typer.echo(f"  {len(report.dropped_planes)} instances dropped their UnboundedGeometry "
+                   "(implied by the Transformation)")
 
 
 def entrypoint() -> None:

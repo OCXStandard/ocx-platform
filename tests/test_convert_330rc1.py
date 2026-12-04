@@ -14,6 +14,8 @@ from ocx_model_core.model.ir import IrCircumArc3D, IrCompositeCurve3D, IrLine3D,
 from ocx_model_core.parsers.parser import OcxParser
 from ocx_model_core.serializers.factory import latest_version
 from ocx_model_core.validation.schema import validate_schema
+from ocx_model_validator.cli import app
+from typer.testing import CliRunner
 
 from tests.ocx310_bracket_fixtures import CATALOGUED, NON_ORTHOGONAL, write_model_310_with_brackets
 
@@ -150,3 +152,23 @@ def test_catalogue_runs_once_per_session(model):
     session.catalogue_brackets()
     with pytest.raises(ConversionError, match="already catalogued"):
         session.catalogue_brackets()
+
+runner = CliRunner()
+
+
+def test_cli_bracket_catalogue(model, tmp_path):
+    out = tmp_path / "cli.3docx"
+    result = runner.invoke(app, ["convert", str(model), "-o", str(out), "--target", "3.3.0rc1",
+                                 "--bracket-catalogue", "--min-count", "2"])
+    assert result.exit_code == 0, result.output
+    assert "Bracket catalogue: 1 entries, 2 instances, 2 skipped" in result.output
+    assert "skipped (below_min_count): 1" in result.output
+    assert "skipped (non_orthogonal): 1" in result.output
+    assert out.exists()
+
+
+def test_cli_bracket_catalogue_with_320_target_exits_2(model, tmp_path):
+    result = runner.invoke(app, ["convert", str(model), "-o", str(tmp_path / "x.3docx"),
+                                 "--bracket-catalogue"])
+    assert result.exit_code == 2
+    assert not (tmp_path / "x.3docx").exists()
