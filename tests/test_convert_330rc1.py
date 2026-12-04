@@ -9,6 +9,7 @@ from lxml import etree
 from ocx_model_core.builders.factory import get_builder
 from ocx_model_core.catalogue import build_bracket_catalogue
 from ocx_model_core.convert import convert, open_conversion
+from ocx_model_core.exeptions import ConversionError
 from ocx_model_core.model.ir import IrCircumArc3D, IrCompositeCurve3D, IrLine3D, IrPoint3D, Quantity
 from ocx_model_core.parsers.parser import OcxParser
 from ocx_model_core.serializers.factory import latest_version
@@ -130,3 +131,22 @@ def test_mixed_composite_contour_keeps_segment_order(model, tmp_path):
              seg.find(f"{{{NS}}}EndPoint").get("coordinates")) for seg in comp[1:]]
     assert [tuple(tuple(map(float, c.split()))[:2] for c in e) for e in ends] == [
         ((0.0, 0.0), (300.0, 0.0)), ((300.0, 0.0), (0.0, 300.0)), ((0.0, 300.0), (0.0, 0.0))]
+
+def test_convert_one_shot_reports_the_catalogue(model, tmp_path):
+    result = convert(model, tmp_path / "c.3docx", target="3.3.0rc1", bracket_catalogue=True)
+    assert result.valid is True, result.error_count
+    assert [e.instances for e in result.catalogue.entries] == [("BKA1", "BKA2"), ("BKB1",)]
+    assert convert(model, tmp_path / "p.3docx", target="3.3.0rc1").catalogue is None
+
+
+def test_catalogue_needs_a_33_target(model):
+    session = open_conversion(model, target="3.2.0")
+    with pytest.raises(ConversionError, match="3.3 target"):
+        session.catalogue_brackets()
+
+
+def test_catalogue_runs_once_per_session(model):
+    session = open_conversion(model, target="3.3.0rc1")
+    session.catalogue_brackets()
+    with pytest.raises(ConversionError, match="already catalogued"):
+        session.catalogue_brackets()
