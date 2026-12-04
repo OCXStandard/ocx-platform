@@ -85,8 +85,10 @@ Structural diff of `schemas/ocx_320` vs `working_draft` commit
   with `ocx.` and the module cannot be found (`find_spec` returns `None` or
   raises `ModuleNotFoundError`), retry
   `ocx_model_core._draft_bindings.<rest>`; on success log a single warning
-  that a draft binding is used. All callers (parser, `import_class`, upgrade
-  engine) inherit the fallback.
+  that a draft binding is used. When neither exists, the original
+  `ModuleNotFoundError` is re-raised (unchanged behaviour). The parser and
+  `import_class` inherit the fallback; the upgrade engine imports bindings
+  directly and does not (conversion is out of scope).
 - **Version detection.** `_NAMESPACE_RE` accepts an optional `rcN` suffix:
   `//V330rc1//` → `"3.3.0rc1"`.
 - **Factory.** `_BUILDER_REGISTRY[(3, 3)] = OcxV3Builder` (`"3.3.0rc1"`
@@ -161,15 +163,19 @@ module. Unresolved catalogue ref warns with the bracket id. No new
 exceptions; a missing draft binding still ends in the existing
 `DynamicLoaderError` / parse failure.
 
-**Testing.** New `tests/test_ocx_330rc1.py`; fixtures in
-`tests/data/ocx_330rc1/` (no `_stubs` suffix, so `conftest.py` discovery is
+**Testing.** `tests/test_ocx_330rc1_schema.py` (XSD; replaces
+`tests/test_ocx330_bracket_schema.py`, which targeted the stale `ocx_330`
+schema) and `tests/test_ocx_330rc1_ir.py` (loader, factory, IR). Fixture
+documents are composed in code by `tests/ocx330rc1_fixtures.py` from the
+3.2.0 stub relabelled to 3.3.0rc1 (no static files; `conftest.py`
 untouched):
 
-- `brackets.3docx`: parametric bracket with `Support1..3Limit`,
+- `brackets_model()`: parametric bracket with `Support1..3Limit`,
   `BracketCope`, flange snipe angle + direction; parametric bracket with
   `LimitedBy` topology; catalogue bracket + `BracketCatalogue`.
-- `misc.3docx`: compartment with `userDefinedPurpose`, BulbFlat with
-  `Width`, Ellipse hole with `Height`/`Width`.
+- `misc_model()`: BulbFlat with `Width`, Ellipse hole with `Height`/`Width`.
+- Compartment / physical-space `userDefinedPurpose` use inline stub objects
+  (their mandatory XML sub-trees are too heavy for a fixture).
 
 Tests:
 
