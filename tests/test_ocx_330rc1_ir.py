@@ -88,6 +88,58 @@ class TestBracketParameters:
         assert b.parameters_from_catalogue is False
 
 
+class TestListValuedBracketFields:
+    """3.3.0rc1 bindings declare PlateMaterial/Offset on Bracket as lists."""
+
+    @pytest.mark.parametrize("bid", ["bkt_sup", "bkt_lim", "bkt_cat"])
+    def test_plate_material_from_fixture(self, brackets_ir, bid):
+        b = brackets_ir.brackets[bid]
+        assert b.material_ref.local_ref == "nplcid21"
+        assert (b.thickness.value, b.thickness.unit) == (0.01, "Um")
+
+    def test_offset_and_thickness_additions_from_binding(self):
+        from ocx_model_core._draft_bindings.ocx_330rc1 import ocx_330rc1 as m
+
+        raw = SimpleNamespace(
+            id="b1",
+            plate_material=[m.PlateMaterial(
+                local_ref="mat1",
+                ref_type=next(iter(m.MaterialRefTypeT)),
+                thickness=m.Thickness(numericvalue=0.012, unit="Um"),
+                renewal_thickness=m.RenewalThickness(numericvalue=0.002, unit="Um"),
+            )],
+            offset=[m.Offset(numericvalue=0.005, unit="Um")],
+        )
+        b = OcxV3Builder()._build_bracket(raw, parent=None)
+        assert b.material_ref.local_ref == "mat1"
+        assert b.thickness.value == 0.012
+        assert b.renewal_thickness.value == 0.002
+        assert b.offset.value == 0.005
+
+
+class TestListValuedEndCutCope:
+    @staticmethod
+    def _end_cut(cls_name, **kw):
+        from ocx_model_core._draft_bindings.ocx_330rc1 import ocx_330rc1 as m
+
+        return getattr(m, cls_name)(
+            cutback_distance=m.CutbackDistance(numericvalue=0.05, unit="Um"),
+            web_cut_back_angle=m.WebCutBackAngle(numericvalue=0.5, unit="URad"), **kw)
+
+    def test_end_cut_without_cope(self):
+        ec = OcxV3Builder()._build_end_cut(self._end_cut("EndCutEnd1", id="ec1", name="EC"))
+        assert (ec.id, ec.name) == ("ec1", "EC")
+        assert ec.feature_cope is None
+
+    def test_end_cut_with_cope(self):
+        from ocx_model_core._draft_bindings.ocx_330rc1 import ocx_330rc1 as m
+
+        ec = OcxV3Builder()._build_end_cut(self._end_cut(
+            "EndCutEnd2", id="ec2", feature_cope=[m.FeatureCope(
+                cope_radius=m.CopeRadius(numericvalue=0.03, unit="Um"))]))
+        assert ec.feature_cope is not None
+
+
 class TestBracketCatalogue:
     def test_catalogue_is_built(self, brackets_ir):
         cat = brackets_ir.bracket_catalogue

@@ -772,7 +772,7 @@ class OcxV3Builder(IOcxBuilder):
     def _build_end_cut(self, ec) -> IrEndCut | None:
         if ec is None:
             return None
-        fc = getattr(ec, "feature_cope", None)
+        fc = _first(getattr(ec, "feature_cope", None))
         cope = None
         if fc is not None:
             cope = IrFeatureCope(id=getattr(fc, "id", None) or "",
@@ -1335,7 +1335,8 @@ class OcxV3Builder(IOcxBuilder):
         bid = getattr(raw, "id", None)
         if not bid:
             return None
-        pm = getattr(raw, "plate_material", None)
+        # 3.3.0rc1 bindings declare PlateMaterial/Offset on Bracket as lists.
+        pm = _first(getattr(raw, "plate_material", None))
         mat_ref, thickness = self._material_ref(pm)
         bp = getattr(raw, "bracket_parameters", None)
         fer = getattr(bp, "flange_edge_reinforcement", None) if bp else None
@@ -1361,7 +1362,7 @@ class OcxV3Builder(IOcxBuilder):
             flange_direction=self._enum(getattr(fer, "flange_direction", None) if fer else None),
             outer_contour=self._build_contour(getattr(raw, "outer_contour", None)),
             plane=self._bracket_plane(getattr(raw, "unbounded_geometry", None)),
-            offset=self._qty(getattr(raw, "offset", None)),
+            offset=self._qty(_first(getattr(raw, "offset", None))),
             limited_by=self._limited_by_refs(_first(getattr(raw, "limited_by", None))),
             supports=self._build_bracket_supports(raw),
             catalogue_bracket_ref=self._ref(getattr(raw, "catalogue_bracket_ref", None)),
