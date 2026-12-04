@@ -1978,6 +1978,6 @@ git commit -m "docs: 3.3.0rc1 conversion target and bracket catalogue" -m "Co-au
 
 ## Known limitations (not prototyped beyond what is stated)
 
-- A catalogue contour that is a **mixed-type** `CompositeCurve3D` (for example Line + CircumArc) is written as valid XML, but the binding keeps one list per segment type, so the segment order is not preserved. Only all-Line composites (the unit fixture) and NURBS contours (TC08) were exercised.
+- ~~A **mixed-type** `CompositeCurve3D` loses its segment order.~~ Fixed in 9d9f9f4: `OcxV33rc1Serializer.postprocess` re-sorts the segments of catalogue contours and instance support limits into chain order in the written XML. On re-parse the builder still reads composite segments grouped by type. That builder limitation predates this feature and affects every schema version.
 - `BracketCope` lists with `corner` on catalogue entries are written by `_cope`, but were exercised only through TC08's `FeatureCope` (whose `cope_length` is `None`).
 - `CatalogueBracket.connection_kind` is always left empty, because the IR has no source for it.

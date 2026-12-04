@@ -16,6 +16,27 @@
   `IrCompartment` / `IrPhysicalSpace.user_defined_purpose`;
   `IrBulbFlatSection.width`. All appended with empty defaults.
 - `IrLimitedByRef.ref_type` adds `PlateRef`, `PillarRef`, `BracketRef`.
+- Conversion to OCX **3.3.0rc1** on request (`open_conversion(…, target="3.3.0rc1")`,
+  `validator convert --target 3.3.0rc1`): a chained upgrade (source → 3.2.0 →
+  3.3.0rc1) and `OcxV33rc1Serializer`. `--target latest` stays 3.2.0
+  (`latest_version()` skips release candidates). `upgrade.engine.binding_module`
+  resolves through `DynamicLoader`, so it finds the draft binding.
+- Bracket catalogue pass `ocx_model_core.catalogue.build_bracket_catalogue`
+  (`ConversionSession.catalogue_brackets`, `convert(…, bracket_catalogue=True)`,
+  `validator convert --bracket-catalogue [--min-count N] [--catalogue-tol T]`).
+  It collects identical orthogonal brackets with planar NURBS/composite contours
+  into `ClassCatalogue/BracketCatalogue` entries, and writes those brackets as
+  catalogue instances (`CatalogueBracketRef` + `Transformation`). Instances
+  without supports get three placeholder `FreeEdgeCurve3D` supports, because the
+  schema requires them. `ConversionResult.catalogue` holds the `CatalogueReport`
+  (entries, skipped brackets with reasons, synthesized supports, dropped planes).
+  `OcxV33rc1Serializer.postprocess` re-sorts the segments of written
+  `CompositeCurve3D`s (catalogue contours, instance support limits) into chain
+  order, so mixed-type composites (e.g. Line + CircumArc) keep their segment
+  order in the XML. Re-parsing still reads composite segments grouped by type
+  (a builder limitation shared by all schema versions).
+- `IOcxSerializer.postprocess` hook. The serializer field writers
+  (`set_field`/`set_ref`/`ensure`) write item 0 of list-typed fields.
 
 ### Changed
 
