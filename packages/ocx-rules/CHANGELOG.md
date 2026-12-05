@@ -15,6 +15,13 @@
 
 ### Added
 
+- `OCX-GEO-006` (error): the mandatory `PointOnSurface` of each panel/plate
+  support surface must lie on the surface (`on_surface_tolerance_mm`,
+  default 1.0) and inside its trim boundary — the `FaceBoundaryCurve`, else
+  the `OuterContour` of the single panel/plate owning the surface inline.
+  Surfaces reached via `SurfaceRef` or shared by several elements have no
+  `OuterContour` fallback. Converter-filled `(0,0,0)` placeholders in
+  upgraded models are reported as off-surface.
 - Unchecked elements: checks may return `CheckOutcome(findings, unchecked)`;
   `RuleResult.unchecked` lists elements a check could not evaluate (with a
   reason) without changing PASSED/FAILED. `OutcomeCollector` builds outcomes

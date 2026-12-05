@@ -57,3 +57,15 @@ requires    = ["xml"]
 custom       = "ocx_rules.packs.best_practice.checks:catalogue_holes_planar"
 tolerance_mm = 0.1
 center_tolerance_mm = 1.0
+
+[[rule]]
+id          = "OCX-GEO-006"
+title       = "Surface PointOnSurface on trimmed surface"
+description = "The mandatory PointOnSurface of a panel or plate support surface must lie on the surface (within the tolerance) and inside its trim boundary: the FaceBoundaryCurve, else the OuterContour of the single panel or plate that owns the surface inline."
+source      = "surfaces"
+category    = "curves_surfaces"
+severity    = "error"
+requires    = ["ir", "geometry"]
+[rule.check]
+custom                  = "ocx_rules.packs.best_practice.checks:surface_point_on_trimmed_surface"
+on_surface_tolerance_mm = 1.0

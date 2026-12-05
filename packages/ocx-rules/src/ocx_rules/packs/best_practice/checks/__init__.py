@@ -51,6 +51,9 @@ from ocx_rules.packs.best_practice.checks.references import (
     slot_lug_plate_refs,
     stiffener_end_configurations,
 )
+from ocx_rules.packs.best_practice.checks.surfaces import (
+    surface_point_on_trimmed_surface,
+)
 from ocx_rules.packs.best_practice.checks.topology import (
     composite_curve_continuous,
     hole_contours_closed,
@@ -75,6 +78,7 @@ __all__ = [
     "root_declarations", "schema_location_tuple", "seam_topology",
     "shared_positions_and_cogs", "slot_lug_plate_refs",
     "stiffener_end_configurations", "stiffener_inclinations",
-    "surface_normals_and_boundaries", "unit_definitions", "unit_refs_resolve",
+    "surface_normals_and_boundaries", "surface_point_on_trimmed_surface",
+    "unit_definitions", "unit_refs_resolve",
     "web_near_normal", "web_not_in_plate",
 ]
