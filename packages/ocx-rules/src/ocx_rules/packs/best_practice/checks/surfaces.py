@@ -11,6 +11,8 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
+from ocx_geometry.topology2d import point_polyline_distance
+from shapely.geometry import Point, Polygon
 
 from ocx_rules.model import CheckOutcome, Finding, OutcomeCollector
 
@@ -71,6 +73,26 @@ def _candidates(vessel) -> list[_Candidate]:
     return list(found.values())
 
 
+def _trim_boundaries(cand: _Candidate) -> tuple:
+    fbc = getattr(cand.surface, "face_boundary_curve", None)
+    if fbc is not None:
+        return (fbc,)
+    return cand.contours or ()
+
+
+def _inside_uv(param, pts: np.ndarray, uv_p: np.ndarray) -> bool:
+    """True when ``uv_p`` lies inside the boundary ``pts`` mapped to uv."""
+    buv = np.asarray(param.inverse(pts), dtype=float)
+    if param.periodic_u:
+        # Put the boundary on the point's branch of the periodic u, then
+        # make it continuous so a trim across the seam stays one polygon.
+        u = uv_p[0] + np.mod(buv[:, 0] - uv_p[0] + math.pi, 2 * math.pi) - math.pi
+        buv[:, 0] = np.unwrap(u)
+    if not np.all(np.isfinite(buv)):
+        raise ValueError("non-finite boundary uv")
+    return bool(Polygon(buv).buffer(0).covers(Point(uv_p)))
+
+
 def _check_one(geo, cand: _Candidate, tol_m: float,
                out: OutcomeCollector) -> None:
     pos = getattr(cand.surface, "point_on_surface", None)
@@ -95,6 +117,32 @@ def _check_one(geo, cand: _Candidate, tol_m: float,
                      f"(tolerance {tol_m * 1000:g} mm)"),
             element_id=cand.element_id, guid=cand.guid))
         return
+
+    boundaries = _trim_boundaries(cand)
+    if not boundaries:
+        return
+    best = math.inf
+    usable = False
+    for curve in boundaries:
+        pts = geo.sample(curve)
+        if pts is None or len(pts) < 3:
+            continue
+        try:
+            inside = _inside_uv(param, pts, uv[0])
+        except Exception:
+            continue
+        usable = True
+        dist = point_polyline_distance(p, np.vstack([pts, pts[:1]]))
+        if inside or dist <= tol_m:
+            return
+        best = min(best, dist)
+    if not usable:
+        out.unchecked("unusable trim boundary", cand.element_id, cand.guid)
+        return
+    out.add(Finding(
+        message=(f"PointOnSurface lies outside the trimmed surface "
+                 f"({best * 1000:.1f} mm from its boundary)"),
+        element_id=cand.element_id, guid=cand.guid))
 
 
 def surface_point_on_trimmed_surface(context, params) -> CheckOutcome:
