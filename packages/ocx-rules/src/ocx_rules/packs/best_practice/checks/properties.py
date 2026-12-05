@@ -48,6 +48,7 @@ def _open_uv(ring: np.ndarray) -> np.ndarray:
 def plate_weight_consistent(context, params: dict[str, Any]) -> CheckOutcome:
     """OCX-PROP-001: plate weight ~= area x thickness x density."""
     tol = float(params.get("relative_tolerance", 0.02))
+    planarity_tol_m = float(params.get("planarity_tolerance_mm", 1.0)) / 1000.0
     out = OutcomeCollector("OCX-PROP-001")
     geo = context.geometry
     vessel = context.vessel
@@ -67,16 +68,13 @@ def plate_weight_consistent(context, params: dict[str, Any]) -> CheckOutcome:
         if density is None:
             out.unchecked("no material density", pid, plate.guidref)
             continue
-        panel = None
-        pr = plate.parent_ref
-        if pr is not None and pr.kind == ParentKind.PANEL:
-            panel = vessel.panels.get(pr.id)
-        if panel is None:
-            out.unchecked("no owning panel", pid, plate.guidref)
+        surface = geo.plate_surface(plate, planarity_tol_m)
+        if surface is None:
+            out.unchecked("no support surface", pid, plate.guidref)
             continue
-        param = geo.surface_param(geo.panel_surface(panel))
+        param = geo.surface_param(surface)
         if param is None:
-            out.unchecked("no buildable panel surface", pid, plate.guidref)
+            out.unchecked("no buildable support surface", pid, plate.guidref)
             continue
         if param.periodic_u:
             out.unchecked("periodic surface, ambiguous UV mapping", pid,
