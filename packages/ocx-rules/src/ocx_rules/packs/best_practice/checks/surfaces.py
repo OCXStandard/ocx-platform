@@ -1,0 +1,106 @@
+"""OCX-GEO-006: a surface's PointOnSurface must lie on its trimmed surface.
+
+Candidate surfaces are the support surfaces of panels and plates
+(``unbounded_geometry``): inline patches and those reached through a
+SurfaceRef (a Surface or every member of a SurfaceCollection). GridRef
+planes have no PointOnSurface and are ignored.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import numpy as np
+
+from ocx_rules.model import CheckOutcome, Finding, OutcomeCollector
+
+_RULE = "OCX-GEO-006"
+
+
+@dataclass
+class _Candidate:
+    surface: object
+    element_id: str | None
+    guid: str | None
+    # The sole owner's OuterContour curves; None when the surface is
+    # referenced or shared (no OuterContour fallback then).
+    contours: tuple | None
+
+
+def _inline(ug) -> tuple:
+    if ug is None:
+        return ()
+    if ug.surfaces:
+        return tuple(ug.surfaces)
+    return (ug.surface,) if ug.surface is not None else ()
+
+
+def _referenced(vessel, ug) -> list:
+    """``(geometry, wrapper)`` pairs for a SurfaceRef (wrapper has id/guidref)."""
+    ref = ug.surface_ref if ug is not None else None
+    if not ref:
+        return []
+    surf = vessel.surfaces.get(ref)
+    if surf is not None:
+        return [(surf.geometry, surf)] if surf.geometry is not None else []
+    coll = vessel.surface_collections.get(ref)
+    if coll is None:
+        return []
+    return [(m.geometry, m) for m in coll.surfaces if m.geometry is not None]
+
+
+def _candidates(vessel) -> list[_Candidate]:
+    found: dict[int, _Candidate] = {}
+    owners = [(p, tuple(p.outer_contours)) for p in vessel.panels.values()]
+    owners += [(p, (p.outer_contour,) if p.outer_contour is not None else ())
+               for p in vessel.plates.values()]
+    for owner, contours in owners:
+        ug = owner.unbounded_geometry
+        for s in _inline(ug):
+            if id(s) in found:
+                found[id(s)].contours = None
+                continue
+            found[id(s)] = _Candidate(
+                s, s.id or owner.id, None if s.id else owner.guidref, contours)
+        for s, wrapper in _referenced(vessel, ug):
+            if id(s) in found:
+                found[id(s)].contours = None
+                continue
+            found[id(s)] = _Candidate(
+                s, s.id or wrapper.id, None if s.id else wrapper.guidref, None)
+    return list(found.values())
+
+
+def _check_one(geo, cand: _Candidate, tol_m: float,
+               out: OutcomeCollector) -> None:
+    pos = getattr(cand.surface, "point_on_surface", None)
+    if pos is None:
+        return
+    param = geo.surface_param(cand.surface)
+    if param is None:
+        out.unchecked("no buildable surface", cand.element_id, cand.guid)
+        return
+    p = np.asarray(geo.length.point(pos), dtype=float)
+    try:
+        uv = np.asarray(param.inverse(p[None, :]), dtype=float)
+        d = float(np.linalg.norm(param.evaluate(uv)[0] - p))
+    except Exception:
+        d = math.nan
+    if not math.isfinite(d):
+        out.unchecked("surface inversion failed", cand.element_id, cand.guid)
+        return
+    if d > tol_m:
+        out.add(Finding(
+            message=(f"PointOnSurface lies {d * 1000:.1f} mm off the surface "
+                     f"(tolerance {tol_m * 1000:g} mm)"),
+            element_id=cand.element_id, guid=cand.guid))
+        return
+
+
+def surface_point_on_trimmed_surface(context, params) -> CheckOutcome:
+    """OCX-GEO-006: PointOnSurface on the surface and inside its trim."""
+    out = OutcomeCollector(_RULE)
+    tol_m = float(params.get("on_surface_tolerance_mm", 1.0)) / 1000.0
+    for cand in _candidates(context.vessel):
+        _check_one(context.geometry, cand, tol_m, out)
+    return out.outcome()

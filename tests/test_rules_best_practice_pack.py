@@ -9,17 +9,17 @@ EXPECTED_CATEGORIES = {
     "identity": 5,
     "document": 5,
     "references": 8,
-    "curves_surfaces": 5,
+    "curves_surfaces": 6,
     "topology": 12,
     "properties": 5,
 }
 
 
 class TestBestPracticePack:
-    def test_loads_40_rules(self):
+    def test_loads_41_rules(self):
         pack = load_pack()
         assert pack.name == "best_practice"
-        assert len(pack.rules) == 40
+        assert len(pack.rules) == 41
 
     def test_category_counts(self):
         pack = load_pack()
@@ -70,6 +70,13 @@ class TestBestPracticePack:
         pack = load_pack()
         by_id = {r.rule_id: r for r in pack.rules}
         assert by_id["OCX-GEO-005"].params["center_tolerance_mm"] == 1.0
+
+    def test_geo_006_declares_on_surface_tolerance(self):
+        by_id = {r.rule_id: r for r in load_pack().rules}
+        spec = by_id["OCX-GEO-006"]
+        assert spec.params["on_surface_tolerance_mm"] == 1.0
+        assert spec.severity is Severity.ERROR
+        assert "geometry" in spec.requires
 
     def test_plausibility_rule_defaults(self):
         by_id = {r.rule_id: r for r in load_pack().rules}
