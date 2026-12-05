@@ -42,8 +42,8 @@ Returns the first available support surface (`IrSurface3D | None`):
    centred points; normal = smallest singular vector), only when every
    sample lies within `planarity_tol_m` of the plane and the contour has
    ≥ 3 non-collinear points. Returned as `IrPlane3D(point_on_surface =
-   centroid, normal = fitted normal)` expressed in the unit of the outer
-   contour's first point;
+   centroid, normal = fitted normal)` in metres (unit id `"Um"`, which
+   `LengthResolver` always resolves);
 4. `None`.
 
 Steps 1 and 2 share one private resolver `_unbounded_surface(ug)`
@@ -78,7 +78,10 @@ surface; buildability is still checked by the caller via
   `IrPlane3D`; contour off-plane by more than the tolerance → `None`.
 - OCX-PROP-001 and OCX-TOP-004: a vessel-level plate is checked (finding
   for an inconsistent weight / splitting hole; none for a consistent one).
-- Update existing tests asserting the old unchecked reasons.
+- Update existing tests asserting the old unchecked reasons. Their 1 m
+  square contours are planar, so the former "no owning panel" / "no
+  buildable panel surface" cases now get a fitted plane and are checked;
+  the unchecked cases use a non-planar contour instead.
 - Real-model smoke: `validator validate rules` with `--rule OCX-PROP-001`
   and `--rule OCX-TOP-004` on TR02 TC08 nast and TR05 tc09 mbrh/nast —
   report counts before/after; new findings are expected and reported, not
