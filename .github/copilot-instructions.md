@@ -28,7 +28,8 @@ ocx-platform/                  ← repo / workspace root
 │   │       ├── catalogue/       ← IR passes building OCX catalogues (brackets.py: BracketCatalogue)
 │   │       ├── upgrade/         ← rule-driven binding → binding upgrader (rules.py, engine.py,
 │   │       │                      fillers/ = plugins for new required values, entry points
-│   │       │                      "ocx_model_core.fillers"; built-in hp-bulb-flat)
+│   │       │                      "ocx_model_core.fillers"; built-ins hp-bulb-flat,
+│   │       │                      point-on-surface)
 │   │       ├── serializers/     ← IR overlay onto the upgraded tree + choice-order restore
 │   │       ├── generate_stubs.py← xsdata stub generator (repo-internal)
 │   │       ├── model/

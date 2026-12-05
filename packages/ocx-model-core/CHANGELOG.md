@@ -16,6 +16,10 @@
     document has none) and `BulbOuterRadius` (HP radius estimator from
     b, c = width − t, and t; R² 0.9996) when converting 3.0.x/3.1.0
     models to 3.2.0+.
+  - The built-in `point-on-surface` filler sets a missing NURBS
+    `PointOnSurface` to the corner control point `P[0][0]`, which lies
+    exactly on a clamped NURBS surface, instead of the (0,0,0)
+    placeholder. Unclamped surfaces keep the placeholder and get a warning.
 - OCX 3.3.0 draft support as release candidate `3.3.0rc1`: vendored XSD
   (`schemas/ocx_330rc1/`), a generated draft binding in `_draft_bindings/`
   used by `DynamicLoader` when the `ocx` package lacks the version, namespace
