@@ -723,7 +723,7 @@ class OcxV3Builder(IOcxBuilder):
 
     @staticmethod
     def _resolve_surface_guid_refs(ir: IrVessel) -> None:
-        """Point GUIDRef-only panel SurfaceRefs at the referenced surface/collection id."""
+        """Point GUIDRef-only panel/plate SurfaceRefs at the referenced surface/collection id."""
         by_guid: dict[str, str] = {}
         for coll in ir.surface_collections.values():
             for member in coll.surfaces:
@@ -731,10 +731,10 @@ class OcxV3Builder(IOcxBuilder):
                     by_guid[member.guidref] = member.id
         by_guid.update({s.guidref: s.id for s in ir.surfaces.values() if s.guidref})
         by_guid.update({c.guidref: c.id for c in ir.surface_collections.values() if c.guidref})
-        for panel in ir.panels.values():
-            ug = panel.unbounded_geometry
+        for part in (*ir.panels.values(), *ir.plates.values()):
+            ug = part.unbounded_geometry
             if ug is not None and ug.surface_ref in by_guid:
-                panel.unbounded_geometry = dataclasses.replace(
+                part.unbounded_geometry = dataclasses.replace(
                     ug, surface_ref=by_guid[ug.surface_ref])
 
     def _build_coordinate_system(self, cs, ir: IrVessel) -> None:
@@ -1336,6 +1336,7 @@ class OcxV3Builder(IOcxBuilder):
             function_type=self._enum(getattr(raw, "function_type", None)),
             outer_contour=self._build_contour(getattr(raw, "outer_contour", None)),
             point_on_surface=self._pt(getattr(raw, "point_on_surface", None)),
+            unbounded_geometry=self._build_unbounded(getattr(raw, "unbounded_geometry", None)),
             cut_by_contours=self._cut_by_contours(getattr(raw, "plate_cut_by", None)),
             cut_by_holes=self._build_hole2d_contours(getattr(raw, "plate_cut_by", None)),
         )
