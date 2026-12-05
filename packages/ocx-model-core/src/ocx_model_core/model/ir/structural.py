@@ -92,6 +92,9 @@ class IrPlate:
     function_type_inherited: bool = False
     outer_contour: IrCurve3D | None = None
     point_on_surface: IrPoint3D | None = None
+    # The plate's own support surface (optional in OCX; common on plates
+    # parented directly to the Vessel).
+    unbounded_geometry: IrUnboundedGeometry | None = None
     cut_by_contours: list[IrCurve3D] = field(default_factory=list)
     cut_by_holes: list[IrHole2DContour] = field(default_factory=list)
 

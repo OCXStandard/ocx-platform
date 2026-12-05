@@ -273,6 +273,13 @@ def _square_outline() -> IrCompositeCurve3D:
         _line(a, b), _line(b, c), _line(c, d), _line(d, a)])
 
 
+def _warped_outline() -> IrCompositeCurve3D:
+    """1 m square with one corner lifted 50 mm: no plane fits within 1 mm."""
+    a, b, c, d = _pt(0, 0), _pt(1000, 0), _pt(1000, 1000, 50), _pt(0, 1000)
+    return IrCompositeCurve3D(curve_length=None, segments=[
+        _line(a, b), _line(b, c), _line(c, d), _line(d, a)])
+
+
 def _placement(x_mm: float, y_mm: float) -> IrTransformation:
     return IrTransformation(
         origin=_pt(x_mm, y_mm),
@@ -324,19 +331,34 @@ class TestHoleNotSplittingPlate:
         assert finding.guid == "gpl1"
         assert "split" in finding.message
 
-    def test_plate_without_buildable_surface_unchecked(self):
-        ctx = self._ctx_with_plate(_rect_hole(2000.0, 100.0), 500.0, 500.0,
-                                   surface=None)
-        assert hole_not_splitting_plate(ctx, {}) == CheckOutcome(unchecked=(
-            Unchecked("no buildable panel surface", "pl1", "gpl1"),))
-
-    def test_no_owning_panel_unchecked(self):
-        ctx = self._ctx_with_plate(_circle_hole(100.0), 500.0, 500.0)
+    def _to_vessel(self, ctx, **changes):
         plate = ctx.vessel.plates["pl1"]
         ctx.vessel.plates["pl1"] = dataclasses.replace(
-            plate, parent_ref=ParentRef(kind=ParentKind.VESSEL, id="v1"))
+            plate, parent_ref=ParentRef(kind=ParentKind.VESSEL, id="v1"), **changes)
+        return ctx
+
+    def test_plate_without_buildable_surface_unchecked(self):
+        ctx = self._ctx_with_plate(_rect_hole(2000.0, 100.0), 500.0, 500.0,
+                                   surface=IrPlane3D(id="bad"))
+        assert hole_not_splitting_plate(ctx, {}) == CheckOutcome(unchecked=(
+            Unchecked("no buildable support surface", "pl1", "gpl1"),))
+
+    def test_vessel_plate_hole_inside_passes(self):
+        ctx = self._to_vessel(self._ctx_with_plate(_circle_hole(100.0), 500.0, 500.0))
+        assert hole_not_splitting_plate(ctx, {}) == CheckOutcome()
+
+    def test_vessel_plate_splitting_hole_fails(self):
+        ctx = self._to_vessel(
+            self._ctx_with_plate(_rect_hole(2000.0, 100.0), 500.0, 500.0))
+        (finding,) = hole_not_splitting_plate(ctx, {}).findings
+        assert finding.element_id == "pl1"
+
+    def test_no_support_surface_unchecked(self):
+        ctx = self._to_vessel(
+            self._ctx_with_plate(_circle_hole(100.0), 500.0, 500.0),
+            outer_contour=_warped_outline())
         assert hole_not_splitting_plate(ctx, {}).unchecked == (
-            Unchecked("no owning panel", "pl1", "gpl1"),)
+            Unchecked("no support surface", "pl1", "gpl1"),)
 
     def test_no_hole_placeable_unchecked(self):
         ctx = self._ctx_with_plate(IrHole2D(id="h1"), 500.0, 500.0)

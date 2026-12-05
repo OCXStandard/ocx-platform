@@ -113,6 +113,13 @@ def _square_outline() -> IrCompositeCurve3D:
         _line(a, b), _line(b, c), _line(c, d), _line(d, a)])
 
 
+def _warped_outline() -> IrCompositeCurve3D:
+    """1 m square with one corner lifted 50 mm: no plane fits within 1 mm."""
+    a, b, c, d = _pt(0, 0), _pt(1000, 0), _pt(1000, 1000, 50), _pt(0, 1000)
+    return IrCompositeCurve3D(curve_length=None, segments=[
+        _line(a, b), _line(b, c), _line(c, d), _line(d, a)])
+
+
 _Z_PLANE = IrPlane3D(
     id="surf1",
     point_on_surface=_pt(0, 0, 0),
@@ -215,20 +222,48 @@ class TestPlateWeightConsistent:
         assert (u.element_id, u.guid) == ("pl1", "gpl1")
         assert u.reason.startswith("degenerate computed area")
 
-    def test_no_owning_panel_unchecked(self):
-        ctx = self._ctx_with_plate(declared_kg=78.5)
+    def _vessel_plate(self, ctx, **changes):
         ctx.vessel.plates["pl1"] = replace(
             ctx.vessel.plates["pl1"],
-            parent_ref=ParentRef(kind=ParentKind.VESSEL, id="v1"))
+            parent_ref=ParentRef(kind=ParentKind.VESSEL, id="v1"), **changes)
+        return ctx
+
+    def test_vessel_plate_consistent_passes_via_fitted_plane(self):
+        ctx = self._vessel_plate(self._ctx_with_plate(declared_kg=78.5))
+        assert plate_weight_consistent(ctx, self.PARAMS) == CheckOutcome()
+
+    def test_vessel_plate_inconsistent_fails_via_fitted_plane(self):
+        ctx = self._vessel_plate(self._ctx_with_plate(declared_kg=90.0))
+        (finding,) = plate_weight_consistent(ctx, self.PARAMS).findings
+        assert finding.element_id == "pl1"
+
+    def test_vessel_plate_uses_own_unbounded_geometry(self):
+        ctx = self._vessel_plate(
+            self._ctx_with_plate(declared_kg=90.0),
+            unbounded_geometry=IrUnboundedGeometry(surface=_Z_PLANE))
+        (finding,) = plate_weight_consistent(ctx, self.PARAMS).findings
+        assert "78.50" in finding.message
+
+    def test_no_support_surface_unchecked(self):
+        ctx = self._vessel_plate(self._ctx_with_plate(declared_kg=78.5),
+                                 outer_contour=_warped_outline())
         assert plate_weight_consistent(ctx, self.PARAMS).unchecked == (
-            Unchecked("no owning panel", "pl1", "gpl1"),)
+            Unchecked("no support surface", "pl1", "gpl1"),)
+
+    def test_planarity_tolerance_param(self):
+        ctx = self._vessel_plate(self._ctx_with_plate(declared_kg=78.5),
+                                 outer_contour=_warped_outline())
+        outcome = plate_weight_consistent(
+            ctx, {**self.PARAMS, "planarity_tolerance_mm": 20.0})
+        assert outcome.unchecked == ()
 
     def test_no_buildable_surface_unchecked(self):
         ctx = self._ctx_with_plate(declared_kg=78.5)
-        ctx.vessel.panels["pan1"] = replace(ctx.vessel.panels["pan1"],
-                                            unbounded_geometry=None)
+        ctx.vessel.panels["pan1"] = replace(
+            ctx.vessel.panels["pan1"],
+            unbounded_geometry=IrUnboundedGeometry(surface=IrPlane3D(id="bad")))
         assert plate_weight_consistent(ctx, self.PARAMS).unchecked == (
-            Unchecked("no buildable panel surface", "pl1", "gpl1"),)
+            Unchecked("no buildable support surface", "pl1", "gpl1"),)
 
     def test_unsampleable_outline_unchecked(self):
         ctx = self._ctx_with_plate(declared_kg=78.5)

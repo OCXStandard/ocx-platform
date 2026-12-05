@@ -3,7 +3,7 @@
 [[rule]]
 id          = "OCX-PROP-001"
 title       = "Plate weight consistent"
-description = "Plate weight must equal surface area x thickness x material density within tolerance, after all cuts and splits."
+description = "Plate weight must equal surface area x thickness x material density within tolerance, after all cuts and splits. The support surface is the plate's own unbounded geometry, else its panel's, else a plane fitted to a planar outer contour."
 source      = "property_validation"
 category    = "properties"
 severity    = "warning"
@@ -11,6 +11,7 @@ requires    = ["ir", "geometry"]
 [rule.check]
 custom             = "ocx_rules.packs.best_practice.checks:plate_weight_consistent"
 relative_tolerance = 0.02
+planarity_tolerance_mm = 1.0
 
 [[rule]]
 id          = "OCX-PROP-002"

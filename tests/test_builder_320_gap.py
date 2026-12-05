@@ -566,3 +566,27 @@ def test_bulk_cargo_density():
     ir = IrVessel(id="v1")
     _b()._build_cargoes_for_compartment(comp, ir)
     assert ir.bulk_cargoes["C1/bulk/0"].density.value == 1600.0
+
+
+def test_build_plate_reads_own_unbounded_geometry():
+    """A plate (typically one parented to the Vessel) may carry its own
+    UnboundedGeometry; rules use it as the plate's support surface."""
+    raw = NS(id="PL1", unbounded_geometry=NS(
+        plane3_d=[_plane("S1", 2.0)], nurbssurface=None, extruded_surface=None,
+        sphere3_d=None, cone3_d=None, cylinder3_d=None))
+    plate = _b()._build_plate(raw, PARENT)
+    assert plate.unbounded_geometry.surface.id == "S1"
+
+
+def test_build_plate_without_unbounded_geometry_is_none():
+    assert _b()._build_plate(NS(id="PL1"), PARENT).unbounded_geometry is None
+
+
+def test_plate_guid_surface_ref_resolved_to_surface_id():
+    from ocx_model_core.model.ir import IrPlate, IrSurface, IrUnboundedGeometry, IrVessel
+    ir = IrVessel(id="V1")
+    ir.surfaces["S1"] = IrSurface(id="S1", guidref="G1", geometry=None)
+    ir.plates["PL1"] = IrPlate(id="PL1", parent_ref=PARENT,
+                               unbounded_geometry=IrUnboundedGeometry(surface_ref="G1"))
+    OcxV3Builder._resolve_surface_guid_refs(ir)
+    assert ir.plates["PL1"].unbounded_geometry.surface_ref == "S1"

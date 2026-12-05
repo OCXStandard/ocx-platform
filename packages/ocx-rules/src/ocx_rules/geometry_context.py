@@ -16,15 +16,17 @@ from ocx_geometry.grid import grid_plane
 from ocx_geometry.intersect import offset_plane
 from ocx_geometry.measure import LengthResolver
 from ocx_geometry.surfaces import SurfaceParam, make_param
-from ocx_model_core.model.ir import IrPlane3D, IrPoint3D, IrVector3D
+from ocx_model_core.model.ir import IrPlane3D, IrPoint3D, IrVector3D, ParentKind
 
 if TYPE_CHECKING:
     from ocx_model_core.model.ir import (
         IrCurve3D,
         IrLimitedByRef,
         IrPanel,
+        IrPlate,
         IrRefPlane,
         IrSurface3D,
+        IrUnboundedGeometry,
         IrVessel,
         Quantity,
     )
@@ -94,7 +96,52 @@ class GeometryContext:
 
     def panel_surface(self, panel: "IrPanel") -> "IrSurface3D | None":
         """Resolve a panel's support surface geometry, or None."""
-        ug = panel.unbounded_geometry
+        return self._unbounded_surface(panel.unbounded_geometry)
+
+    def plate_surface(self, plate: "IrPlate",
+                      planarity_tol_m: float = 0.001) -> "IrSurface3D | None":
+        """Resolve a plate's support surface, or None.
+
+        Order: the plate's own UnboundedGeometry, the owning panel's surface,
+        then a plane fitted to the outer contour when every sample lies
+        within *planarity_tol_m* of it. Plates parented to the Vessel have
+        no panel, so they rely on the first and last options.
+        """
+        surface = self._unbounded_surface(plate.unbounded_geometry)
+        if surface is not None:
+            return surface
+        pr = plate.parent_ref
+        if pr is not None and pr.kind == ParentKind.PANEL:
+            panel = self.vessel.panels.get(pr.id)
+            if panel is not None:
+                surface = self.panel_surface(panel)
+                if surface is not None:
+                    return surface
+        return self._fitted_plane(plate.outer_contour, planarity_tol_m)
+
+    def _fitted_plane(self, curve: "IrCurve3D | None",
+                      tol_m: float) -> IrPlane3D | None:
+        """Least-squares plane (metres) through a planar contour, or None."""
+        pts = self.sample(curve)
+        if pts is None or len(pts) < 3:
+            return None
+        centroid = pts.mean(axis=0)
+        _, sing, vt = np.linalg.svd(pts - centroid)
+        if sing[0] <= 0.0 or sing[1] <= 1e-9 * sing[0]:
+            return None  # all points coincide or are collinear
+        normal = vt[2]
+        if float(np.abs((pts - centroid) @ normal).max()) > tol_m:
+            return None
+        return IrPlane3D(
+            point_on_surface=IrPoint3D(x=float(centroid[0]), y=float(centroid[1]),
+                                       z=float(centroid[2]), unit="Um"),
+            normal=IrVector3D(x=float(normal[0]), y=float(normal[1]),
+                              z=float(normal[2])))
+
+    def _unbounded_surface(self, ug: "IrUnboundedGeometry | None"
+                           ) -> "IrSurface3D | None":
+        """Inline surface, else SurfaceRef (surface / single-member
+        collection), else GridRef reference plane."""
         if ug is None:
             return None
         if ug.surface is not None:
