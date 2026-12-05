@@ -19,6 +19,9 @@ Workspace-level summary; each package keeps its own `CHANGELOG.md` under
 - `IrPlate.unbounded_geometry` carries the plate's own OCX `UnboundedGeometry`.
 - `ocx-rules`: new rule `OCX-GEO-006` — a surface's `PointOnSurface` must
   lie on the trimmed surface.
+- Converter: built-in `point-on-surface` filler writes a real NURBS
+  `PointOnSurface` (corner control point of a clamped surface) instead of
+  the (0,0,0) placeholder when converting to 3.2.0+.
 
 ### Changed
 

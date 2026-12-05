@@ -15,7 +15,8 @@ ENTRY_POINT_GROUP = "ocx_model_core.fillers"
 
 def _builtin() -> list[Filler]:
     from ocx_model_core.upgrade.fillers.hp_bulb_flat import HpBulbFlatFiller
-    return [HpBulbFlatFiller()]
+    from ocx_model_core.upgrade.fillers.point_on_surface import PointOnSurfaceFiller
+    return [HpBulbFlatFiller(), PointOnSurfaceFiller()]
 
 
 def _is_filler(obj: Any) -> bool:
