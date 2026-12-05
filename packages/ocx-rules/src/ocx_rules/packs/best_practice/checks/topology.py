@@ -16,7 +16,6 @@ from ocx_geometry.topology2d import (
     polygon_ok,
     region_count,
 )
-from ocx_model_core.model.ir.base import ParentKind
 from ocx_model_core.model.ir.geometry import IrCompositeCurve3D
 
 from ocx_rules.model import CheckOutcome, Finding, OutcomeCollector
@@ -277,21 +276,19 @@ def _placed_hole_outlines(context, cut_by_holes, cut_by_contours,
 def hole_not_splitting_plate(context, params: dict[str, Any]) -> CheckOutcome:
     """OCX-TOP-004: a hole must not split a plate into disjoint regions."""
     out = OutcomeCollector("OCX-TOP-004")
+    planarity_tol_m = float(params.get("planarity_tolerance_mm", 1.0)) / 1000.0
     geo = context.geometry
     vessel = context.vessel
     for pid, plate in vessel.plates.items():
         if not plate.cut_by_holes and not plate.cut_by_contours:
             continue
-        panel = None
-        pr = plate.parent_ref
-        if pr is not None and pr.kind == ParentKind.PANEL:
-            panel = vessel.panels.get(pr.id)
-        if panel is None:
-            out.unchecked("no owning panel", pid, plate.guidref)
+        surface = geo.plate_surface(plate, planarity_tol_m)
+        if surface is None:
+            out.unchecked("no support surface", pid, plate.guidref)
             continue
-        param = geo.surface_param(geo.panel_surface(panel))
+        param = geo.surface_param(surface)
         if param is None:
-            out.unchecked("no buildable panel surface", pid, plate.guidref)
+            out.unchecked("no buildable support surface", pid, plate.guidref)
             continue
         if param.periodic_u:
             out.unchecked("periodic surface, ambiguous UV mapping", pid,
