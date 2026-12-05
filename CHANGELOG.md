@@ -16,8 +16,14 @@ Workspace-level summary; each package keeps its own `CHANGELOG.md` under
   (e.g. plates parented to the Vessel). The support surface is the plate's own
   `UnboundedGeometry`, else the owning panel's surface, else a plane fitted to
   a planar outer contour (new rule param `planarity_tolerance_mm`, default 1.0).
-  Unchecked reasons are now "no support surface" / "no buildable support surface".
 - `IrPlate.unbounded_geometry` carries the plate's own OCX `UnboundedGeometry`.
+
+### Changed
+
+- OCX-PROP-001 / OCX-TOP-004 unchecked reasons are now "no support surface" /
+  "no buildable support surface" (were "no owning panel" / "no buildable panel
+  surface"); plates whose panel surface does not resolve fall back to a fitted
+  plane instead of staying unchecked.
 
 ## 0.9.0 — 2026-11-27
 
