@@ -17,6 +17,8 @@ Workspace-level summary; each package keeps its own `CHANGELOG.md` under
   `UnboundedGeometry`, else the owning panel's surface, else a plane fitted to
   a planar outer contour (new rule param `planarity_tolerance_mm`, default 1.0).
 - `IrPlate.unbounded_geometry` carries the plate's own OCX `UnboundedGeometry`.
+- `ocx-rules`: new rule `OCX-GEO-006` — a surface's `PointOnSurface` must
+  lie on the trimmed surface.
 
 ### Changed
 
