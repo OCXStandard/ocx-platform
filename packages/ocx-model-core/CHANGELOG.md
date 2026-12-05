@@ -48,6 +48,8 @@
   order in the XML.
 - `IOcxSerializer.postprocess` hook. The serializer field writers
   (`set_field`/`set_ref`/`ensure`) write item 0 of list-typed fields.
+- IR: `IrPlate.unbounded_geometry` carries the plate's own OCX
+  `UnboundedGeometry` (GUIDRef-only SurfaceRefs resolved like panels').
 
 ### Changed
 

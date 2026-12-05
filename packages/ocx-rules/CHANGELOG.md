@@ -62,6 +62,13 @@
   are reported as dangling; GridRef panels without an OuterContour stay
   unchecked ("cannot determine panel extent"), as do those whose
   OuterContour is not a valid polygon ("unusable OuterContour").
+- `OCX-PROP-001` and `OCX-TOP-004` also check plates without an owning
+  panel (e.g. plates parented to the Vessel) via
+  `GeometryContext.plate_surface`: the plate's own `UnboundedGeometry`,
+  else the owning panel's surface, else a plane fitted to a planar outer
+  contour (new param `planarity_tolerance_mm`, default 1.0). Unchecked
+  reasons "no owning panel" / "no buildable panel surface" become
+  "no support surface" / "no buildable support surface".
 
 ### Fixed
 

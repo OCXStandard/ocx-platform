@@ -12,6 +12,12 @@ Workspace-level summary; each package keeps its own `CHANGELOG.md` under
   manifest Merkle root; `ocx-rdf convert` and `ocx-rdf ontology`.
 - IR: `IrVessel.guidref` holds the Vessel `GUIDRef` (`ocx-model-core`
   0.7.1); `ocx-rdf` builds the model IRI from it.
+- OCX-PROP-001 and OCX-TOP-004 now also check plates without an owning panel
+  (e.g. plates parented to the Vessel). The support surface is the plate's own
+  `UnboundedGeometry`, else the owning panel's surface, else a plane fitted to
+  a planar outer contour (new rule param `planarity_tolerance_mm`, default 1.0).
+  Unchecked reasons are now "no support surface" / "no buildable support surface".
+- `IrPlate.unbounded_geometry` carries the plate's own OCX `UnboundedGeometry`.
 
 ## 0.9.0 — 2026-11-27
 
