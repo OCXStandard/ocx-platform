@@ -26,7 +26,9 @@ ocx-platform/                  ← repo / workspace root
 │   │       ├── writeback.py     ← apply scantling reports to .3docx files
 │   │       ├── convert.py       ← open_conversion/convert: OCX 3.x → latest (or 3.3.0rc1) schema
 │   │       ├── catalogue/       ← IR passes building OCX catalogues (brackets.py: BracketCatalogue)
-│   │       ├── upgrade/         ← rule-driven binding → binding upgrader (rules.py, engine.py)
+│   │       ├── upgrade/         ← rule-driven binding → binding upgrader (rules.py, engine.py,
+│   │       │                      fillers/ = plugins for new required values, entry points
+│   │       │                      "ocx_model_core.fillers"; built-in hp-bulb-flat)
 │   │       ├── serializers/     ← IR overlay onto the upgraded tree + choice-order restore
 │   │       ├── generate_stubs.py← xsdata stub generator (repo-internal)
 │   │       ├── model/
@@ -150,7 +152,7 @@ validator validate schema model.3docx [--max-errors N]
 validator validate rules model.3docx [--config FILE] [--category CAT] [--rule ID]
 
 # Convert OCX 3.0.x/3.1.0/3.2.0 to the latest schema, or to the 3.3.0rc1 draft on request (exit 0 ok / 1 output invalid / 2 cannot convert / 3 cannot write)
-validator convert model.3docx [-o out.3docx] [--target 3.2.0|3.3.0rc1] [--no-validate] [--force]
+validator convert model.3docx [-o out.3docx] [--target 3.2.0|3.3.0rc1] [--no-validate] [--force] [--no-fill NAME|all]
 # … collecting identical brackets into a BracketCatalogue (3.3.0rc1 target only)
 validator convert model.3docx --target 3.3.0rc1 --bracket-catalogue [--min-count N] [--catalogue-tol T]
 
