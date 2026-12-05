@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 from types import SimpleNamespace
 
+import pytest
 from ocx_model_core.model.ir import (
     IrCompositeCurve3D,
     IrCylinder3D,
@@ -193,6 +194,14 @@ class TestTrim:
         point = _pt(1000 * math.cos(a), 1000 * math.sin(a), 500)
         ctx = _ctx(panels=[_panel("p1", _cylinder(point),
                                   [_cyl_strip(240, 300)])])
+        assert surface_point_on_trimmed_surface(ctx, _PARAMS) == CheckOutcome()
+
+    @pytest.mark.parametrize("deg0, deg1", [(-290, 10), (-190, 150)])
+    def test_cylinder_wide_trim_starting_past_antipode_passes(self, deg0, deg1):
+        # Trims wider than 180° that contain the point's antipode must not
+        # unwrap one period away from the point.
+        ctx = _ctx(panels=[_panel("p1", _cylinder(_pt(1000, 0, 500)),
+                                  [_cyl_strip(deg0, deg1)])])
         assert surface_point_on_trimmed_surface(ctx, _PARAMS) == CheckOutcome()
 
     def test_cylinder_point_opposite_trim_is_finding(self):

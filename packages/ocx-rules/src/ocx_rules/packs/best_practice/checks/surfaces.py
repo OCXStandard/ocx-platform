@@ -90,7 +90,13 @@ def _inside_uv(param, pts: np.ndarray, uv_p: np.ndarray) -> bool:
         buv[:, 0] = np.unwrap(u)
     if not np.all(np.isfinite(buv)):
         raise ValueError("non-finite boundary uv")
-    return bool(Polygon(buv).buffer(0).covers(Point(uv_p)))
+    poly = Polygon(buv).buffer(0)
+    if not param.periodic_u:
+        return bool(poly.covers(Point(uv_p)))
+    # The unwrapped polygon may sit one period away from the point (wide
+    # trims containing the point's antipode), so test neighbouring branches.
+    return any(poly.covers(Point(uv_p[0] + k * 2 * math.pi, uv_p[1]))
+               for k in (-1, 0, 1))
 
 
 def _check_one(geo, cand: _Candidate, tol_m: float,
