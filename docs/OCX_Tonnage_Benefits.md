@@ -4,6 +4,21 @@
 
 ## 1. Summary
 
+- In the case report, about **700 coordinates and 60 space definitions** are
+  typed by hand. None of them is linked to the structure class has approved.
+- An OCX model lets tonnage spaces be bounded by the **same approved
+  structure**, so the geometry is checked once.
+- Space volumes, purposes and boundaries become **structured data**. This
+  enables independent recomputation and plausibility checks: overlaps, gaps,
+  port/starboard symmetry, declared vs. computed volume.
+- **Integrity manifests** show exactly which spaces and panels changed
+  between submissions, so re-verification can be limited to them.
+- OCX 3.3.0rc1 **cannot yet exchange tonnage results** or flag spaces as
+  enclosed, excluded, cargo or SBT. Six schema gaps are listed with
+  recommendations.
+- OCX does not replace the Convention or the surveyor's judgement. It removes
+  transcription and makes the evidence traceable.
+
 ## 2. The case: a 180 m oil/chemical tanker
 
 The case vessel is a recent 180 m oil/chemical tanker measured under the
@@ -162,4 +177,40 @@ The table below reflects OCX 3.3.0 release candidate 1 (`3.3.0rc1`). OCX
 
 ## 6. Limitations
 
+- OCX supplies geometry and classification. It does not apply the
+  Convention. Decisions on excluded spaces, openings and IMO unified
+  interpretations remain with the surveyor.
+- The benefit depends on modelling fidelity. If the yard does not model
+  compartments, or models them coarsely, the surveyor gains traceable
+  structure but not traceable spaces.
+- Tool support is partial. Today the OCX platform reads compartments, reports
+  them (`validator report compartments`) and hashes them (`ocx-integrity`).
+  It does **not** yet recompute volumes or tonnage. That is a natural
+  follow-up, not an existing capability.
+- Other tonnage regimes (Suez Canal, Panama Canal) use different space
+  rules. They would benefit from the same data but are not assessed here.
+
 ## 7. Recommendations
+
+**Surveyors: ask for the following in a tonnage submission**
+1. The OCX model at the same revision as the tonnage report, with its
+   ocx-integrity manifest.
+2. Every space in the tonnage tables represented as an OCX `Compartment`
+   (or `PhysicalSpace`) with the same name, and its `Volume` stated.
+3. A cross-reference listing each tonnage space with its compartment GUID and
+   tonnage category (enclosed / excluded / cargo / SBT), until OCX carries the
+   category itself (G2).
+4. For resubmissions: the manifest diff, used to limit re-verification to the
+   changed spaces and panels.
+
+**Yards: model the following**
+- Compartments bounded by the actual structural panels, including the
+  superstructure and deckhouse tiers.
+- `compartmentPurpose` set to the most specific value. Use `user_defined`
+  with a clear `userDefinedPurpose` only where no value fits.
+
+**OCX consortium: consider the schema changes G1–G6 in Section 5**
+- G1 (tonnage results) and G2 (tonnage classification) are the most
+  valuable.
+- G4 (optional cargo element) is the smallest change and removes a modelling
+  obstacle.
