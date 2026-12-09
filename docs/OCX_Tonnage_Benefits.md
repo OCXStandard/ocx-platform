@@ -114,6 +114,38 @@ structural approval.
 
 ## 4. Cross-cutting benefits
 
+1. **One geometry, approved once.** Tonnage spaces are bounded by the same
+   panels class reviews for structural approval. Disagreements between the
+   tonnage model and the approved structure are no longer possible.
+2. **Traceable space boundaries.** Every `CompartmentFace` can be followed to
+   the structure that bounds it. A surveyor can ask "which bulkhead limits
+   tank 3P?" and get an answer from the data rather than from a plot.
+3. **Independent recomputation and plausibility checks.** Given the model, a
+   verifier can check that:
+   - declared `Volume` matches a recomputed volume;
+   - spaces do not overlap and leave no unintended gaps;
+   - the sum of the spaces inside the hull does not exceed the hull volume;
+   - port/starboard pairs agree;
+   - every space has a purpose consistent with its tonnage category.
+   These checks are not implemented in today's tools. OCX makes them possible
+   because the data is structured.
+4. **Change control between revisions.** The OCX platform's `ocx-integrity`
+   tool produces a signed manifest of salted hashes per part and aspect
+   (identity, geometry, physical properties). Comparing the manifests of two
+   submissions lists exactly which compartments and panels changed.
+   - A compartment's hash changes when its purpose, volume, centre of
+     gravity, face references or boundary curves change.
+   - A moved bulkhead changes the *panel's* hash. The surveyor therefore
+     reviews changed panels together with the compartments that reference
+     them.
+   - Only changed spaces need re-verification.
+5. **Consistent categorisation.** `compartmentPurpose` uses a fixed
+   vocabulary based on ISO 10303-215. The same tank is not called "C.O.T.",
+   "cargo oil tank" and "R0101" in different documents.
+6. **Audit trail.** The submission, the manifest and the surveyor's
+   comments refer to stable part identifiers (GUIDs). Questions and answers
+   remain linked to the exact model state they concern.
+
 ## 5. What OCX can carry today: gaps and recommendations
 
 ## 6. Limitations
