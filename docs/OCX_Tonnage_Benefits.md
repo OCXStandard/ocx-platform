@@ -145,7 +145,7 @@ structural approval.
    These checks are not implemented in today's tools. OCX makes them possible
    because the data is structured.
 4. **Change control between revisions.** The OCX platform's `ocx-integrity`
-   tool produces a signed manifest of salted hashes per part and aspect
+   tool produces a manifest of salted hashes per part and aspect
    (identity, geometry, physical properties). Comparing the manifests of two
    submissions lists exactly which compartments and panels changed.
    - A compartment's hash changes when its purpose, volume, centre of
