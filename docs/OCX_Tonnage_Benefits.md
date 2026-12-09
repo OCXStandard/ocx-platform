@@ -57,6 +57,61 @@ re-entering it.
 
 ## 3. Step-by-step: what the surveyor checks, and what OCX changes
 
+Each step below compares today's practice with an OCX-based submission. An
+OCX file (`.3docx`) is the open XML exchange format for the 3D structural
+model of a ship. Yards already export it from their design systems for class
+structural approval.
+
+### 3.1 Reference system and frame table
+
+| | |
+|---|---|
+| **Today** | Lpp, AP, FP, midship, shell (0.014 m) and keel (0.016 m) thickness, and a four-segment frame-spacing table are typed into the report (p. 5). All later geometry is given as `#frame ± offset`. |
+| **Surveyor checks** | Frame positions against the approved plans; that the stated thicknesses agree with the shell expansion. |
+| **With OCX** | `PrincipalParticulars` and the `CoordinateSystem` frame tables come from the same model used for structural approval. Plate thicknesses are attributes of the actual shell and keel plates. |
+| **Benefit** | One frame system for structure and tonnage. No transcription of frame spacings. Shell thickness is read per plate instead of as one assumed value. |
+| **Gap** | None for the reference system itself. |
+
+### 3.2 Hull surface
+
+| | |
+|---|---|
+| **Today** | The hull is imported from a separate IGES file (`FROM, IGES, …HULL…`). Sea chests are cut out manually with box limits. |
+| **Surveyor checks** | That the IGES hull is the current lines, and that it is moulded or plating-inner as Reg. 6 requires. |
+| **With OCX** | Shell panels carry their surfaces and limits, plates and thicknesses, in the same file as the rest of the structure. |
+| **Benefit** | The hull used for tonnage is demonstrably the hull approved by class. A revision of the lines shows up as changed panel hashes (Section 4). |
+| **Gap** | OCX does not state whether a surface is moulded or offset to the inner plating. See Gap G3. |
+
+### 3.3 Internal boundaries: bulkheads, inner hull, decks
+
+| | |
+|---|---|
+| **Today** | About 700 coordinate tuples are typed in. They cover 200 points for the corrugated longitudinal bulkhead, eight copies of a 20-point transverse-corrugation polyline and 14 inner-hull sections. |
+| **Surveyor checks** | Spot checks against drawings. The amount of input makes a complete check impractical. |
+| **With OCX** | Bulkhead, inner-hull and deck panels are in the model with their surfaces and boundaries, including corrugations. |
+| **Benefit** | Eliminates hand entry, which is the largest source of transcription error. The surveyor checks the model once instead of checking 700 numbers. |
+| **Gap** | None for geometry. Fidelity depends on what the yard exports. |
+
+### 3.4 Space definitions
+
+| | |
+|---|---|
+| **Today** | 60 `ROOM` definitions, each bounded by six `LIM` values: numbers, frame references or surface names. Some limits mix literal values with named surfaces. For example, cargo tank R0115 uses the literal `2.14` where its neighbours use the deck surface `DK2.14`. |
+| **Surveyor checks** | That each space is bounded correctly, that spaces do not overlap or leave gaps, and that each is included or excluded correctly (Reg. 2(4)/(5)). |
+| **With OCX** | A `Compartment` is bounded by `CompartmentFace`s whose geometry follows the structural panels. Alternatively, a `PhysicalSpace` is defined by `Cell`s. Each compartment carries a `compartmentPurpose`, a `Volume` and a centre of gravity. |
+| **Benefit** | Space boundaries trace to real structure. Mixed literal/named limits cannot occur. Declared volumes can be compared across port/starboard pairs and against a recomputation. For example, cargo tanks 8P/8S are reported as 3,449.27 / 3,438.75 m³. The difference may be genuine, but it is worth one question. |
+| **Gap** | No flag for enclosed, excluded or SBT status (G2). A cargo element is required even for non-cargo spaces (G4). Superstructure and appendage purposes are missing (G5, G6). |
+
+### 3.5 Tonnage formulas: V, Vc, SBT, GT, NT
+
+| | |
+|---|---|
+| **Today** | The report states V, Vc, the K-factors, GT, NT and the SBT figures (p. 2). The inputs are the sums of the space volumes in the capacity tables (pp. 3–4). |
+| **Surveyor checks** | Recomputes the formulas from the tabulated volumes and checks the categorisation of each space (cargo, SBT, other). |
+| **With OCX** | Principal particulars (depth, draught) and each compartment's `Volume` and `compartmentPurpose` are in the model. The formulas can be recomputed directly from the submission. |
+| **Benefit** | Inputs and results are consistent by construction. Space categorisation is explicit and machine-checkable. |
+| **Gap** | `TonnageData` holds only `Tonnage` and `DeadWeight`. NT, V, Vc, SBT and the regulatory basis cannot be exchanged (G1). |
+
 ## 4. Cross-cutting benefits
 
 ## 5. What OCX can carry today: gaps and recommendations
