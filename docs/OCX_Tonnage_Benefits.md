@@ -148,6 +148,18 @@ structural approval.
 
 ## 5. What OCX can carry today: gaps and recommendations
 
+The table below reflects OCX 3.3.0 release candidate 1 (`3.3.0rc1`). OCX
+3.2.0 has the same structure for each item listed.
+
+| # | Gap | Current OCX | Recommendation |
+|---|---|---|---|
+| G1 | Tonnage results cannot be exchanged | `TonnageData_T` contains only `Tonnage` and `DeadWeight` | Extend `TonnageData` with GT, NT, V, Vc, K1, K2, K3, N1, N2, SBT volume, reduced GT (Res. A.747(18)), regulatory basis (e.g. "ITC 69") and certificate date |
+| G2 | Spaces cannot be flagged for tonnage | `Compartment_T` has `compartmentPurpose` only | Add an optional tonnage classification per compartment or physical space: `enclosed`, `excluded` (Reg. 2(5)), `cargoSpace` (for Vc), `segregatedBallast` |
+| G3 | The volume basis is not stated | `CompartmentProperties_T/Volume` has no basis attribute | Add a basis attribute, e.g. `moulded` / `innerPlating` (Reg. 6) / `net` |
+| G4 | Non-cargo spaces must declare a cargo | `Compartment_T` and `PhysicalSpace_T` end in a required `choice{BulkCargo, LiquidCargo, UnitCargo}` | Make the cargo choice optional (`minOccurs="0"`) so ballast tanks, voids and superstructure spaces need no dummy cargo |
+| G5 | Superstructure spaces lack purposes | `compartmentPurpose` has `forecastle`, `poop` and `wheelhouse`, but no deckhouse, engine casing or funnel | Add `deckhouse`, `engine_casing`, `funnel`; otherwise use `user_defined` with an agreed `userDefinedPurpose` convention |
+| G6 | Small appendages included in V | No compartment-like concept for masts, crane pedestals and similar enclosed volumes | Allow these as `PhysicalSpace` with a purpose such as `appendage`; until then, tabulate them separately |
+
 ## 6. Limitations
 
 ## 7. Recommendations
