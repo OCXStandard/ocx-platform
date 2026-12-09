@@ -6,15 +6,17 @@
 
 - In the case report, about **700 coordinates and 60 space definitions** are
   typed by hand. None of them is linked to the structure class has approved.
-- An OCX model lets tonnage spaces be bounded by the **same approved
-  structure**, so the geometry is checked once.
+- An OCX model lets tonnage spaces share geometry with, or reference, the
+  **same approved structure**, so most of the geometry is checked once.
 - Space volumes, purposes and boundaries become **structured data**. This
   enables independent recomputation and plausibility checks: overlaps, gaps,
   port/starboard symmetry, declared vs. computed volume.
-- **Integrity manifests** show exactly which spaces and panels changed
-  between submissions, so re-verification can be limited to them.
-- OCX 3.3.0rc1 **cannot yet exchange tonnage results** or flag spaces as
-  enclosed, excluded, cargo or SBT. Six schema gaps are listed with
+- **Integrity manifests** show which hashed spaces and panels changed
+  between submissions. This focuses re-verification, but it does not by
+  itself define its complete scope.
+- OCX 3.3.0rc1 can exchange one generic `Tonnage` value. It **cannot exchange
+  a complete ITC 69 tonnage dataset** or flag spaces as enclosed, excluded,
+  cargo or SBT. Six schema gaps are listed with
   recommendations.
 - OCX does not replace the Convention or the surveyor's judgement. It removes
   transcription and makes the evidence traceable.
@@ -39,7 +41,7 @@ system. The vessel is anonymised; the figures are as reported.
 | Segregated ballast volume / tonnage (Res. A.747(18)) | 20,540.9 m³ / 6,154 |
 | Reduced gross tonnage for SBT | 22,486 |
 
-GT is built from the hull below the upper deck (87,670.35 m³) plus 14
+GT is built from the hull below the upper deck (87,670.35 m³) plus 15
 superstructure, deckhouse and appendage spaces:
 - forecastle and fore companion;
 - deck store;
@@ -111,29 +113,32 @@ structural approval.
 
 | | |
 |---|---|
-| **Today** | 60 `ROOM` definitions, each bounded by six `LIM` values: numbers, frame references or surface names. Some limits mix literal values with named surfaces. For example, cargo tank R0115 uses the literal `2.14` where its neighbours use the deck surface `DK2.14`. |
+| **Today** | 60 `ROOM` definitions, 50 of them bounded by six `LIM` values (numbers, frame references or surface names); the others are defined by references or combinations. Some limits mix literal values with named surfaces. For example, cargo tank R0115 uses the literal `2.14` where its neighbours use the deck surface `DK2.14`. |
 | **Surveyor checks** | That each space is bounded correctly, that spaces do not overlap or leave gaps, and that each is included or excluded correctly (Reg. 2(4)/(5)). |
-| **With OCX** | A `Compartment` is bounded by `CompartmentFace`s whose geometry follows the structural panels. Alternatively, a `PhysicalSpace` is defined by `Cell`s. Each compartment carries a `compartmentPurpose`, a `Volume` and a centre of gravity. |
-| **Benefit** | Space boundaries trace to real structure. Mixed literal/named limits cannot occur. Declared volumes can be compared across port/starboard pairs and against a recomputation. For example, cargo tanks 8P/8S are reported as 3,449.27 / 3,438.75 m³. The difference may be genuine, but it is worth one question. |
+| **With OCX** | A `Compartment` is bounded by `CompartmentFace`s. Each face carries its own surface (`UnboundedGeometry`) and boundary curve; it can share surfaces with the structure but need not reference a panel. A `PhysicalSpace` is defined by `Cell`s whose `CellBoundary` elements reference panels, plates or other structural parts. Each compartment carries a `compartmentPurpose`, a `Volume` and a centre of gravity. |
+| **Benefit** | Where the yard links spaces to structure (`CellBoundary`, or shared surfaces), space boundaries trace to real structure instead of hand-typed limits. Declared volumes can be compared across port/starboard pairs and against a recomputation. For example, cargo tanks 8P/8S are reported as 3,449.27 / 3,438.75 m³. The difference may be genuine, but it is worth one question. |
 | **Gap** | No flag for enclosed, excluded or SBT status (G2). A cargo element is required even for non-cargo spaces (G4). Superstructure and appendage purposes are missing (G5, G6). |
 
 ### 3.5 Tonnage formulas: V, Vc, SBT, GT, NT
 
 | | |
 |---|---|
-| **Today** | The report states V, Vc, the K-factors, GT, NT and the SBT figures (p. 2). The inputs are the sums of the space volumes in the capacity tables (pp. 3–4). |
+| **Today** | The report states V, Vc, the K-factors, GT, NT and the SBT figures (pp. 1–2). The inputs are the sums of the space volumes in the capacity tables (pp. 3–4); the calculation uses V = 95,597.30 m³ and Vc = 53,684.93 m³, while the printed table totals are 95,597.29 and 53,684.92 m³ (rounding). |
 | **Surveyor checks** | Recomputes the formulas from the tabulated volumes and checks the categorisation of each space (cargo, SBT, other). |
 | **With OCX** | Principal particulars (depth, draught) and each compartment's `Volume` and `compartmentPurpose` are in the model. The formulas can be recomputed directly from the submission. |
-| **Benefit** | Inputs and results are consistent by construction. Space categorisation is explicit and machine-checkable. |
+| **Benefit** | Given externally verified tonnage categories and volume basis (G2, G3), a separate calculation tool can recompute Reg. 3 (GT = K1·V) and Reg. 4 directly from the submission: (4d/3D)² capped at 1, the cargo term at least 0.25·GT, NT at least 0.30·GT. Here N1 = N2 = 0 and the cargo term 14,722 exceeds both minima (7,160 and 8,592). OCX does not enforce the categories, and the OCX platform does not perform this calculation. |
 | **Gap** | `TonnageData` holds only `Tonnage` and `DeadWeight`. NT, V, Vc, SBT and the regulatory basis cannot be exchanged (G1). |
 
 ## 4. Cross-cutting benefits
 
-1. **One geometry, approved once.** Tonnage spaces are bounded by the same
-   panels class reviews for structural approval. Disagreements between the
-   tonnage model and the approved structure are no longer possible.
-2. **Traceable space boundaries.** Every `CompartmentFace` can be followed to
-   the structure that bounds it. A surveyor can ask "which bulkhead limits
+1. **One geometry, approved once.** Tonnage spaces can share geometry with,
+   or reference, the panels class reviews for structural approval. OCX does
+   not require this link, so agreement with the approved structure must still
+   be verified, but against one model instead of two.
+2. **Traceable space boundaries.** Where spaces are modelled as
+   `PhysicalSpace` cells, each `CellBoundary` references the bounding panel
+   or structural part; `CompartmentFace` surfaces can be compared with the
+   panels geometrically. A surveyor can ask "which bulkhead limits
    tank 3P?" and get an answer from the data rather than from a plot.
 3. **Independent recomputation and plausibility checks.** Given the model, a
    verifier can check that:
@@ -145,15 +150,22 @@ structural approval.
    These checks are not implemented in today's tools. OCX makes them possible
    because the data is structured.
 4. **Change control between revisions.** The OCX platform's `ocx-integrity`
-   tool produces a manifest of salted hashes per part and aspect
-   (identity, geometry, physical properties). Comparing the manifests of two
-   submissions lists exactly which compartments and panels changed.
+   tool produces a Merkle manifest of salted (HMAC-derived) hashes per part
+   and aspect (identity, geometry, physical properties). It is not a digital
+   signature. With the same key and profile, comparing the manifests of two
+   submissions lists which hashed compartments and panels changed.
    - A compartment's hash changes when its purpose, volume, centre of
-     gravity, face references or boundary curves change.
+     gravity, face references or boundary curves change. The face surface
+     geometry and `userDefinedPurpose` are not part of the compartment
+     record.
    - A moved bulkhead changes the *panel's* hash. The surveyor therefore
      reviews changed panels together with the compartments that reference
      them.
-   - Only changed spaces need re-verification.
+   - The diff focuses the review but does not define its full scope.
+     Re-verification must also cover spaces affected by changed shared
+     geometry, changed classification evidence and global inputs (depth,
+     draught). Unchanged compartment hashes alone do not justify exempting a
+     space.
 5. **Consistent categorisation.** `compartmentPurpose` uses a fixed
    vocabulary based on ISO 10303-215. The same tank is not called "C.O.T.",
    "cargo oil tank" and "R0101" in different documents.
@@ -163,17 +175,19 @@ structural approval.
 
 ## 5. What OCX can carry today: gaps and recommendations
 
-The table below reflects OCX 3.3.0 release candidate 1 (`3.3.0rc1`). OCX
-3.2.0 has the same structure for each item listed.
+The table below reflects OCX 3.3.0 release candidate 1 (`3.3.0rc1`). The
+gaps also apply to OCX 3.2.0, but `userDefinedPurpose` exists only in
+3.3.0rc1; for 3.2.0, record user-defined meanings in the accompanying
+cross-reference.
 
 | # | Gap | Current OCX | Recommendation |
 |---|---|---|---|
-| G1 | Tonnage results cannot be exchanged | `TonnageData_T` contains only `Tonnage` and `DeadWeight` | Extend `TonnageData` with GT, NT, V, Vc, K1, K2, K3, N1, N2, SBT volume, reduced GT (Res. A.747(18)), regulatory basis (e.g. "ITC 69") and certificate date |
+| G1 | Only one generic tonnage value can be exchanged | `TonnageData_T` contains only `Tonnage` and `DeadWeight` | Extend `TonnageData` with GT, NT, V, Vc, K1, K2, K3, N1, N2, SBT volume, reduced GT (Res. A.747(18)), regulatory basis (e.g. "ITC 69") and certificate date |
 | G2 | Spaces cannot be flagged for tonnage | `Compartment_T` has `compartmentPurpose` only | Add an optional tonnage classification per compartment or physical space: `enclosed`, `excluded` (Reg. 2(5)), `cargoSpace` (for Vc), `segregatedBallast` |
 | G3 | The volume basis is not stated | `CompartmentProperties_T/Volume` has no basis attribute | Add a basis attribute, e.g. `moulded` / `innerPlating` (Reg. 6) / `net` |
 | G4 | Non-cargo spaces must declare a cargo | `Compartment_T` and `PhysicalSpace_T` end in a required `choice{BulkCargo, LiquidCargo, UnitCargo}` | Make the cargo choice optional (`minOccurs="0"`) so ballast tanks, voids and superstructure spaces need no dummy cargo |
 | G5 | Superstructure spaces lack purposes | `compartmentPurpose` has `forecastle`, `poop` and `wheelhouse`, but no deckhouse, engine casing or funnel | Add `deckhouse`, `engine_casing`, `funnel`; otherwise use `user_defined` with an agreed `userDefinedPurpose` convention |
-| G6 | Small appendages included in V | No compartment-like concept for masts, crane pedestals and similar enclosed volumes | Allow these as `PhysicalSpace` with a purpose such as `appendage`; until then, tabulate them separately |
+| G6 | No dedicated purpose for small appendages included in V | `Compartment_T` and `PhysicalSpace_T` can represent closed appendage volumes (masts, crane pedestals), but `compartmentPurpose` has no appendage value | Add `appendage`; meanwhile use `user_defined` with `userDefinedPurpose` (3.3.0rc1), subject to G4 |
 
 ## 6. Limitations
 
@@ -200,14 +214,16 @@ The table below reflects OCX 3.3.0 release candidate 1 (`3.3.0rc1`). OCX
 3. A cross-reference listing each tonnage space with its compartment GUID and
    tonnage category (enclosed / excluded / cargo / SBT), until OCX carries the
    category itself (G2).
-4. For resubmissions: the manifest diff, used to limit re-verification to the
-   changed spaces and panels.
+4. For resubmissions: the manifest diff, used to focus re-verification on
+   the changed spaces and panels, plus any spaces affected by changed shared
+   geometry or global inputs.
 
 **Yards: model the following**
-- Compartments bounded by the actual structural panels, including the
-  superstructure and deckhouse tiers.
+- Compartments linked to the actual structural panels (as `PhysicalSpace`
+  cells with `CellBoundary` references, or faces sharing the panel
+  surfaces), including the superstructure and deckhouse tiers.
 - `compartmentPurpose` set to the most specific value. Use `user_defined`
-  with a clear `userDefinedPurpose` only where no value fits.
+  with a clear `userDefinedPurpose` (3.3.0rc1) only where no value fits.
 
 **OCX consortium: consider the schema changes G1–G6 in Section 5**
 - G1 (tonnage results) and G2 (tonnage classification) are the most
