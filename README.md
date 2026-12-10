@@ -255,53 +255,6 @@ uv run python -m ocx_model_core.generate_stubs --force
 
 ---
 
-## Standalone Windows executable
-
-Build a standalone `ocx-validator.exe` that runs on Windows machines
-without a Python installation:
-
-```bash
-uv run pyinstaller packaging/validator.spec --noconfirm
-```
-
-The build produces a one-dir bundle in `dist/ocx-validator/` (fast
-startup — no self-extraction at launch). Distribute the whole folder
-(or zip it); the executable inside exposes the full `validator` CLI:
-
-```bash
-dist\ocx-validator\ocx-validator.exe report all model.3docx --destination report.html
-```
-
-All versioned OCX data-binding modules are bundled (they are imported
-dynamically at runtime), so every supported schema version works out of
-the box.
-
-### Installing on another machine
-
-Zip the dist and run the installer script, which extracts to a folder of
-your choice and adds it to the user `PATH`:
-
-```powershell
-# on the build machine
-Compress-Archive -Path dist\ocx-validator\* -DestinationPath ocx-validator.zip
-
-# on the target machine (prompts for install folder)
-.\packaging\install.ps1 -ZipPath ocx-validator.zip
-```
-
-For machines where PowerShell script execution is restricted, use the
-plain `cmd.exe` installer instead (requires Windows 10 1803+ for the
-built-in `tar`):
-
-```bat
-packaging\install.bat ocx-validator.zip [install-folder]
-```
-
-Note: `install.bat` uses `setx`, which truncates a user `PATH` longer
-than 1024 characters — prefer `install.ps1` when possible.
-
----
-
 ## Running tests
 
 ```bash
