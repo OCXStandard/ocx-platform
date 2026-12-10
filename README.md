@@ -29,9 +29,6 @@ making downstream tools independent of any particular OCX schema version.
   3.2.0 models to 3.2.0, or to the 3.3.0rc1 draft with `--target 3.3.0rc1`.
   With `--bracket-catalogue`, identical brackets are collected into a
   `BracketCatalogue` and written as catalogue instances.
-- **MCP server**: `ocx-mcp` (model loading, info, frame table, compartments,
-  scantling write-back for LLM clients) lives in its own repository,
-  [OCXStandard/ocx-mcp](https://github.com/OCXStandard/ocx-mcp).
 - **XSD schema validation** (`validator validate schema`): offline validation
   against vendored OCX 2.8.6, 3.0.0, 3.0.1, 3.1.0, 3.2.0 and 3.3.0rc1 (draft) schemas
   with rich, HTML and JSON output
