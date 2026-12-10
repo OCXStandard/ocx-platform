@@ -1,5 +1,20 @@
 # Changelog — ocx-model-validator
 
+## 0.9.0 — 2026-12-10
+
+### Added
+
+- `validator convert --no-fill NAME|all`: disable converter fill plugins;
+  the summary lists fields filled by plugins.
+- `validator convert --bracket-catalogue [--min-count N] [--catalogue-tol T]`:
+  collect identical brackets into a `BracketCatalogue` (target 3.3.0rc1).
+
+### Changed
+
+- Requires `ocx-model-core>=0.8,<0.9` (converter fillers, bracket
+  catalogue), `ocx-geometry>=0.3.3,<0.4` and `ocx-rules>=0.2,<0.3`
+  (`RuleResult.unchecked`).
+
 ## 0.8.0 — 2026-11-27
 
 ### Added

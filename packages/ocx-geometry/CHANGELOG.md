@@ -1,5 +1,11 @@
 # Changelog — ocx-geometry
 
+## 0.3.3 — 2026-12-10
+
+### Changed
+
+- Requires `ocx-model-core>=0.6,<0.9` (metadata only).
+
 ## 0.3.2 — 2026-11-27
 
 ### Changed
