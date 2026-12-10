@@ -36,18 +36,19 @@ making downstream tools independent of any particular OCX schema version.
   against vendored OCX 2.8.6, 3.0.0, 3.0.1, 3.1.0, 3.2.0 and 3.3.0rc1 (draft) schemas
   with rich, HTML and JSON output
 - **Rule-based validation - EXPERIMENTAL** (`validator validate rules`): configurable
-  best-practice rules beyond the XSD — 40 rules in 6 categories
+  best-practice rules beyond the XSD — 41 rules in 6 categories
   (identity, document, references, curves/surfaces, topology, properties),
   defined declaratively in TOML, extensible via `ocx_rules.packs` entry-point
   plugins and tunable through a user config (disable rules, override
   severity/parameters). Rules may declare supported schema families
   (`schemas = ["3.2", "3.3"]`) and are skipped — not failed — on models of
-  other versions. 38 of the 40 rules are fully implemented (24 content
-  rules + 14 geometry-dependent rules backed by the analytic geometry
+  other versions. 39 of the 41 rules are fully implemented (24 content
+  rules + 15 geometry-dependent rules backed by the analytic geometry
   kernel); the 2 compartment rules (OCX-TOP-006/007) are deferred. Elements a
   check cannot evaluate (e.g. reference-only traces, unbuildable surfaces) are
   listed as *unchecked* in the reports; they never change a rule's status or
-  the exit code
+  the exit code. Every rule is documented in the
+  [rule catalogue](packages/ocx-rules/docs/rules/README.md)
 - **Integrity manifest - EXPERIMENTAL** (`ocx-integrity`): stable part IDs and
   canonical, salted per-aspect hashes (identity, material, scantlings,
   geometry, physical) rolled up in an RFC 9162 Merkle tree to one manifest
@@ -142,6 +143,7 @@ ocx-platform/                      ← workspace root (virtual — no package he
 │   │       ├── topology2d.py      ← 2-D polygon validity and splitting helpers
 │   │       └── holes.py           ← CutBy hole profiles and placement
 │   ├── ocx-rules/                 ← configurable best-practice rule engine
+│   │   ├── docs/rules/            ← per-rule documentation (index: README.md)
 │   │   └── src/ocx_rules/
 │   │       ├── model.py           ← RuleSpec, RuleResult, Finding, CheckOutcome, Unchecked, Severity, RuleStatus
 │   │       ├── context.py         ← ValidationContext (lazy lxml tree + lazy IrVessel)
