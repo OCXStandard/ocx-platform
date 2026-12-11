@@ -16,6 +16,7 @@ from ocx_model_core.model.ir.sections import (
     IrLSection,
     IrLSectionOvershootFlange,
     IrLSectionOvershootWeb,
+    IrRectangularTubeSection,
     IrRoundSection,
     IrSection,
     IrSquareSection,
@@ -150,5 +151,12 @@ def section_polygon(section: IrSection | None,
         if h is None:
             return None
         return _rect(-h / 2.0, h / 2.0, 0.0, h)
+
+    if isinstance(section, IrRectangularTubeSection):
+        # Solid outer outline: the sweep has no inner ring, as for IrTubeSection.
+        h, w = q(section.height), q(section.width)
+        if h is None or w is None:
+            return None
+        return _rect(-w / 2.0, w / 2.0, 0.0, h)
 
     return None

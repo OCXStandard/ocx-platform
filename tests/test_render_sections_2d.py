@@ -11,6 +11,7 @@ from ocx_model_core.model.ir.sections import (
     IrGenericSection,
     IrISection,
     IrLSection,
+    IrRectangularTubeSection,
     IrRoundSection,
     IrTSection,
     IrTubeSection,
@@ -71,6 +72,14 @@ class TestProfiles:
         assert len(p) >= 16
         radii = np.linalg.norm(p - [0.0, 0.1], axis=1)   # centred at (0, d/2)
         np.testing.assert_allclose(radii, 0.1, atol=1e-9)
+
+    def test_rectangular_tube_is_solid_outline(self):
+        p = section_polygon(IrRectangularTubeSection(
+            id="s", height=q(0.3), width=q(0.2), thickness=q(0.02)), LR)
+        assert p is not None
+        assert polygon_area(p) == pytest.approx(0.3 * 0.2)
+        np.testing.assert_allclose(p[:, 0].min(), -0.1)
+        np.testing.assert_allclose(p[:, 1].max(), 0.3)
 
     def test_round(self):
         p = section_polygon(IrRoundSection(id="s", diameter=q(0.1)), LR)
