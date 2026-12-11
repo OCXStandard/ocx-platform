@@ -1,14 +1,12 @@
 # Changelog — ocx-model-validator
 
-## Unreleased
+## 0.9.0 — 2026-12-11
 
 ### Fixed
 
 - Rich renderer: `Badge` cells in table footer rows keep their tone colour.
 - `Badge.tone` is constrained to `"error"`, `"warning"`, `"info"`; other
   values raise `ValueError` instead of rendering uncoloured.
-
-## 0.9.0 — 2026-12-10
 
 ### Added
 

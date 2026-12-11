@@ -9,7 +9,9 @@ env:
   # publisher in the 3docx.org PyPI organisation with environment
   # "pypi-<package>" — PyPI allows only one pending publisher per
   # (repo, workflow, environment), so packages cannot share an environment.
-  PUBLISH_PACKAGES: ocx-model-core ocx-geometry ocx-rules ocx-integrity ocx-model-validator
+  # Listed in dependency order; the publish matrix runs them one at a time
+  # in this order and stops at the first failure.
+  PUBLISH_PACKAGES: ocx-model-core ocx-geometry ocx-integrity ocx-rules ocx-model-validator
 
 jobs:
   build:
@@ -43,7 +45,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false
+      fail-fast: true
+      max-parallel: 1
       matrix:
         package: ${{ fromJSON(needs.build.outputs.packages) }}
     environment:
