@@ -1,7 +1,10 @@
 """Turn IrSection catalogue entries into closed 2D profile polygons.
 
-Convention: columns (s, w).  s = lateral axis, w = web axis with w=0 on the
-plate/trace and +w pointing away from it.  All polygons are simple, CCW,
+Polygons are in the OCX bar-section u-v frame: u along the flange direction,
+v along the web direction (v = 0 on the plate side).  The root point (0, 0)
+is the lower-left corner of the section's bounding box, so the shape lies in
+the first quadrant; flanges and bulbs extend toward +u.  Callers place it on
+the trace with SectionRef OffsetU/OffsetV.  All polygons are simple, CCW,
 without a repeated last point.  Returns None when required dimensions are
 missing; callers fall back to ``fallback_polygon()``.
 """
@@ -42,12 +45,12 @@ def _circle(center_s, center_w, r) -> np.ndarray:
 
 def fallback_polygon(height: float = 0.1, thickness: float = 0.01) -> np.ndarray:
     """Flat-bar proxy used when a section is unknown or missing dimensions."""
-    return _rect(-thickness / 2.0, thickness / 2.0, 0.0, height)
+    return _rect(0.0, thickness, 0.0, height)
 
 
-def section_polygon(section: IrSection | None,
-                    length: LengthResolver) -> np.ndarray | None:
-    """Dispatch to the profile builder for this section type, or None."""
+def _profile(section: IrSection | None,
+             length: LengthResolver) -> np.ndarray | None:
+    """Profile for this section type in a web-centred frame, or None."""
     if section is None:
         return None
     q = length.qty
@@ -160,3 +163,12 @@ def section_polygon(section: IrSection | None,
         return _rect(-w / 2.0, w / 2.0, 0.0, h)
 
     return None
+
+
+def section_polygon(section: IrSection | None,
+                    length: LengthResolver) -> np.ndarray | None:
+    """Profile polygon of ``section`` in OCX u-v (root at bounding-box lower-left)."""
+    poly = _profile(section, length)
+    if poly is None:
+        return None
+    return poly - poly.min(axis=0)

@@ -13,9 +13,11 @@ from ocx_model_core.model.ir.sections import (
     IrLSection,
     IrRectangularTubeSection,
     IrRoundSection,
+    IrSquareSection,
     IrTSection,
     IrTubeSection,
     IrUSection,
+    IrZSection,
 )
 
 LR = LengthResolver({})
@@ -28,6 +30,35 @@ def q(v):
 def polygon_area(poly):
     x, y = poly[:, 0], poly[:, 1]
     return 0.5 * abs(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
+
+
+ALL_SECTIONS = [
+    IrFlatBarSection(id="fb", height=q(0.2), width=q(0.01)),
+    IrTSection(id="t", height=q(0.3), width=q(0.1), web_thickness=q(0.01),
+               flange_thickness=q(0.02)),
+    IrLSection(id="l", height=q(0.2), width=q(0.08), web_thickness=q(0.01),
+               flange_thickness=q(0.012)),
+    IrBulbFlatSection(id="hp", height=q(0.24), web_thickness=q(0.011),
+                      flange_width=q(0.035)),
+    IrAngleSection(id="a", leg_length=q(0.1), leg_thickness=q(0.01)),
+    IrUSection(id="u", height=q(0.2), width=q(0.08), web_thickness=q(0.008),
+               flange_thickness=q(0.012)),
+    IrISection(id="i", height=q(0.2), width=q(0.1), web_thickness=q(0.008),
+               flange_thickness=q(0.012)),
+    IrZSection(id="z", height=q(0.2), width=q(0.08), web_thickness=q(0.008),
+               flange_thickness=q(0.012)),
+    IrTubeSection(id="tube", diameter=q(0.2)),
+    IrRoundSection(id="rd", diameter=q(0.1)),
+    IrSquareSection(id="sq", height=q(0.05)),
+    IrRectangularTubeSection(id="rt", height=q(0.3), width=q(0.2),
+                             thickness=q(0.02)),
+]
+
+
+@pytest.mark.parametrize("section", ALL_SECTIONS, ids=lambda s: s.id)
+def test_root_point_is_bounding_box_lower_left(section):
+    p = section_polygon(section, LR)
+    np.testing.assert_allclose(p.min(axis=0), [0.0, 0.0], atol=1e-12)
 
 
 class TestProfiles:
@@ -54,12 +85,20 @@ class TestProfiles:
         # flange extends to one side only
         assert p[:, 0].max() > 0.05 and p[:, 0].min() >= -0.01
 
+    def test_l_web_at_root_flange_toward_plus_u(self):
+        p = section_polygon(IrLSection(id="s", height=q(0.2), width=q(0.08),
+                                       web_thickness=q(0.01),
+                                       flange_thickness=q(0.012)), LR)
+        below_flange = p[p[:, 1] < 0.2 - 0.012 - 1e-9]
+        assert below_flange[:, 0].max() == pytest.approx(0.01)   # web: u in [0, tw]
+        assert p[:, 0].max() == pytest.approx(0.08)              # flange to +u
+
     def test_bulb_flat_has_bump(self):
         p = section_polygon(IrBulbFlatSection(id="s", height=q(0.24),
                                               web_thickness=q(0.011),
                                               flange_width=q(0.035)), LR)
         assert p is not None
-        assert p[:, 0].max() == pytest.approx(0.035 - 0.011 / 2.0)
+        assert p[:, 0].max() == pytest.approx(0.035)
         assert p[:, 1].max() == pytest.approx(0.24)
 
     def test_angle(self):
@@ -70,7 +109,7 @@ class TestProfiles:
     def test_tube_is_polygonized_circle(self):
         p = section_polygon(IrTubeSection(id="s", diameter=q(0.2)), LR)
         assert len(p) >= 16
-        radii = np.linalg.norm(p - [0.0, 0.1], axis=1)   # centred at (0, d/2)
+        radii = np.linalg.norm(p - [0.1, 0.1], axis=1)   # centred at (d/2, d/2)
         np.testing.assert_allclose(radii, 0.1, atol=1e-9)
 
     def test_rectangular_tube_is_solid_outline(self):
@@ -78,7 +117,7 @@ class TestProfiles:
             id="s", height=q(0.3), width=q(0.2), thickness=q(0.02)), LR)
         assert p is not None
         assert polygon_area(p) == pytest.approx(0.3 * 0.2)
-        np.testing.assert_allclose(p[:, 0].min(), -0.1)
+        np.testing.assert_allclose(p[:, 0].max(), 0.2)
         np.testing.assert_allclose(p[:, 1].max(), 0.3)
 
     def test_round(self):
