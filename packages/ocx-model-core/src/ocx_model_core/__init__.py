@@ -26,7 +26,7 @@ from ocx_model_core.model.ir import IrVessel
 from ocx_model_core.parsers.dynamic_loader import DeclarationOfOcxImport, DynamicLoader
 from ocx_model_core.parsers.parser import OcxParser
 
-__version__ = "0.7.1"
+__version__ = "0.9.0"
 
 __all__ = [
     "OcxParser",

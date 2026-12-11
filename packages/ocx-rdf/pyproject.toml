@@ -1,11 +1,11 @@
 [project]
 name = "ocx-rdf"
-version = "0.1.0"
+version = "0.1.1"
 description = "OCX model to RDF engineering graph, anchored to ocx-integrity part hashes"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "ocx-model-core>=0.7.1,<0.9",
+    "ocx-model-core>=0.7.1,<0.10",
     "ocx-integrity>=0.3.2,<0.4",
     "rdflib>=7.6",
     "typer>=0.9",

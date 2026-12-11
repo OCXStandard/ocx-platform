@@ -1,5 +1,9 @@
 # Changelog — ocx-integrity
 
+## 0.3.3 — 2026-12-11
+
+- Requires `ocx-model-core>=0.6.1,<0.10` (metadata only).
+
 ## 0.3.2 — 2026-12-10
 
 - Requires `ocx-model-core>=0.6.1,<0.9` (metadata only).

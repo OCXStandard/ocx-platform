@@ -16,7 +16,7 @@ from ocx_integrity import (
     prove,
 )
 from ocx_integrity.manifest import source_info
-from ocx_rdf import convert_vessel, format_for, write_dataset
+from ocx_rdf import __version__, convert_vessel, format_for, write_dataset
 from ocx_rdf.errors import ManifestMismatchError
 from ocx_rdf.iris import IriPolicy
 from ocx_rdf.namespaces import OCXI, OCXO
@@ -85,7 +85,7 @@ def test_with_verified_manifest():
     assert (activity, PROV.used, source) in meta
     assert set(meta.objects(activity, PROV.generated)) == {eng.identifier, integrity.identifier}
     assert (activity, OCXI.verification, Literal("key")) in meta
-    assert (activity, OCXO.mapperVersion, Literal("0.1.0")) in meta
+    assert (activity, OCXO.mapperVersion, Literal(__version__)) in meta
     assert (activity, OCXO.ontologyVersion, Literal("0.1.0")) in meta
     ended = Literal("2026-11-28T12:00:00Z", datatype=XSD.dateTime)
     assert (activity, PROV.endedAtTime, ended) in meta

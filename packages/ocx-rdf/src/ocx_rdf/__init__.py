@@ -12,7 +12,7 @@ Typical use::
     write_dataset(result.dataset, "model.trig", "trig")
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 from ocx_rdf.convert import ConversionResult, convert_vessel  # noqa: E402
 from ocx_rdf.errors import ManifestMismatchError, RdfError  # noqa: E402

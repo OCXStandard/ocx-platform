@@ -1,5 +1,12 @@
 # Changelog — ocx-model-validator
 
+## 0.9.1 — 2026-12-11
+
+### Changed
+
+- Requires `ocx-model-core>=0.8,<0.10` and `ocx-geometry>=0.3.3,<0.5`
+  (metadata only).
+
 ## 0.9.0 — 2026-12-11
 
 ### Fixed

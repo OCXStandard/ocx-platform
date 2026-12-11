@@ -1,5 +1,9 @@
 # Changelog — ocx-rdf
 
+## 0.1.1 — 2026-12-11
+
+- Requires `ocx-model-core>=0.7.1,<0.10` (metadata only).
+
 ## 0.1.0 — 2026-11-28
 
 - Requires `ocx-model-core>=0.7.1,<0.9` (reads `IrVessel.guidref`) and

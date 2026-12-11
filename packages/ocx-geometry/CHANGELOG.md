@@ -1,5 +1,22 @@
 # Changelog — ocx-geometry
 
+## 0.4.0 — 2026-12-11
+
+### Changed
+
+- **Breaking:** `section_polygon` returns profiles in the OCX bar-section
+  u-v frame: the root point (0, 0) is the lower-left corner of the section
+  bounding box, so the shape lies in the first quadrant (u along the
+  flange, v along the web). Before, the web was centred on u = 0.
+  `fallback_polygon` follows the same convention. Callers place the
+  profile with `SectionRef` `OffsetU`/`OffsetV`.
+- Requires `ocx-model-core>=0.6,<0.10` (metadata only).
+
+### Fixed
+
+- `RectangularTube` sections get a profile polygon (solid outline) instead
+  of `None`.
+
 ## 0.3.3 — 2026-12-10
 
 ### Changed

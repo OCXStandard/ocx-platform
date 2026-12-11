@@ -1,5 +1,13 @@
 # Changelog — ocx-rules
 
+## 0.2.1 — 2026-12-11
+
+### Changed
+
+- Requires `ocx-model-core>=0.8,<0.10` and `ocx-geometry>=0.3.3,<0.5`
+  (metadata only; OCX-PROP-003 measures section area, which the
+  `ocx-geometry` 0.4 u-v frame does not change).
+
 ## 0.2.0 — 2026-12-11
 
 ### Fixed

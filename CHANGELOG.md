@@ -22,9 +22,18 @@ Workspace-level summary; each package keeps its own `CHANGELOG.md` under
 - Converter: built-in `point-on-surface` filler writes a real NURBS
   `PointOnSurface` (corner control point of a clamped surface) instead of
   the (0,0,0) placeholder when converting to 3.2.0+.
+- IR: `IrStiffener`/`IrPillar` carry the `SectionRef` `OffsetU`/`OffsetV`
+  (`section_offset_u`/`section_offset_v`, `ocx-model-core` 0.9.0).
 
 ### Changed
 
+- Releases: `ocx-model-core` 0.9.0 and `ocx-geometry` 0.4.0;
+  `ocx-integrity` 0.3.3, `ocx-rdf` 0.1.1, `ocx-rules` 0.2.1 and
+  `ocx-model-validator` 0.9.1 allow them (`ocx-model-core<0.10`,
+  `ocx-geometry<0.5`).
+- **Breaking** (`ocx-geometry` 0.4.0): `section_polygon` returns profiles
+  in the OCX u-v frame (root point at the bounding-box lower-left) instead
+  of web-centred; `RectangularTube` sections now get a polygon.
 - Releases: `ocx-model-core` 0.8.0, `ocx-rules` 0.2.0 and
   `ocx-model-validator` 0.9.0 now require `ocx-model-core>=0.8,<0.9`;
   `ocx-geometry` 0.3.3, `ocx-integrity` 0.3.2 and `ocx-rdf` allow it

@@ -1,5 +1,13 @@
 # Changelog — ocx-model-core
 
+## 0.9.0 — 2026-12-11
+
+### Added
+
+- `IrStiffener.section_offset_u`/`section_offset_v` and the same on
+  `IrPillar`: the `SectionRef` `OffsetU`/`OffsetV` (shift of the section
+  root point from the trace), read by the v3 builder. `None` when absent.
+
 ## 0.8.0 — 2026-12-10
 
 ### Added
