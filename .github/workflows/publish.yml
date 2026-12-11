@@ -19,8 +19,8 @@ jobs:
     steps:
       - id: packages
         run: echo "json=$(jq -cn --arg p "$PUBLISH_PACKAGES" '$p | split(" ")')" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
       - name: Run tests
