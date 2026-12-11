@@ -59,7 +59,7 @@ class RichRenderer:
                     table.add_row(*[_markup(c) if isinstance(c, Badge)
                                     else f"[dim]{_markup(c)}[/]" for c in child])
             for row in t.footer_rows:
-                table.add_row(*[f"[bold]{escape(_cell(c))}[/]" for c in row])
+                table.add_row(*[f"[bold]{_markup(c)}[/]" for c in row])
             console.print(table)
         for note in section.notes:
             console.print(f"[yellow]Note:[/] {escape(note)}")

@@ -267,6 +267,19 @@ model and the best-practice rules against a model corpus. The `models/`
 folder is git-ignored; place the models there locally or point
 `OCX_VLCC_MODEL` at the VLCC file.
 
+### Pre-commit hooks
+
+The hooks in `.pre-commit-config.yaml` run the same checks as CI (file
+checks, `ruff check` and the full `uv run pytest` suite) before every commit:
+
+```bash
+uv run pre-commit install         # once per clone
+uv run pre-commit run --all-files # run them on demand
+```
+
+Skip only the test suite with `SKIP=pytest git commit …`, or all hooks with
+`git commit --no-verify`.
+
 ---
 
 ## Architecture

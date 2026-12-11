@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from ocx_rules.config import RuleConfig
+from ocx_rules.config import ConfigError, RuleConfig
 from ocx_rules.context import ValidationContext
 from ocx_rules.manager import RuleManager
 from ocx_rules.model import (
@@ -115,6 +115,15 @@ class TestExecution:
         )])
         assert [r.spec.rule_id for r in manager.run(context, category="topology")] == ["R-B"]
         assert [r.spec.rule_id for r in manager.run(context, rule_id="R-A")] == ["R-A"]
+
+    def test_unknown_rule_id_raises(self, context):
+        cfg = RuleConfig(disabled=frozenset({"R-B"}))
+        manager = RuleManager(config=cfg, packs=[_pack(
+            _spec("R-A", "check_passes"), _spec("R-B", "check_passes"))])
+        with pytest.raises(ConfigError, match="OCX-GONE"):
+            manager.run(context, rule_id=["R-A", "OCX-GONE"])
+        # a known but disabled rule is not "unknown": it just runs nothing
+        assert manager.run(context, rule_id="R-B") == []
 
     def test_config_disable_and_override(self, context):
         cfg = RuleConfig(disabled=frozenset({"R-B"}),

@@ -171,3 +171,24 @@ def test_markdown_badge_renders_plain_text():
 
 def test_rich_badge_renders_text():
     assert "error" in RichRenderer().render(_badge_report())
+
+
+def test_rich_footer_badge_keeps_its_tone_colour():
+    import re
+
+    from ocx_model_validator.reporting.model import Badge
+    from rich.console import Console
+    table = ReportTable(title="T", columns=["A"], rows=[["x"]],
+                        footer_rows=[[Badge("boom", "error")]])
+    console = Console(record=True, width=80, force_terminal=True,
+                      color_system="standard")
+    RichRenderer().render_to_console(
+        Report(title="R", sections=[ReportSection(title="S", tables=[table])]),
+        console)
+    assert re.search(r"\x1b\[[0-9;]*31m[^\x1b]*boom", console.export_text(styles=True))
+
+
+def test_badge_rejects_an_unknown_tone():
+    from ocx_model_validator.reporting.model import Badge
+    with pytest.raises(ValueError, match="tone"):
+        Badge("x", "danger")

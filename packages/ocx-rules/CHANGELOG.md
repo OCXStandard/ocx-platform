@@ -1,5 +1,13 @@
 # Changelog — ocx-rules
 
+## Unreleased
+
+### Fixed
+
+- `RuleManager.rules`/`run` raise `ConfigError` for requested rule ids that
+  no pack defines (e.g. the removed `OCX-PROP-005`) instead of silently
+  running nothing; `validator validate rules --rule` then exits 2.
+
 ## 0.2.0 — 2026-12-10
 
 ### Removed
