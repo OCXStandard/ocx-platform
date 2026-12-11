@@ -162,6 +162,29 @@ def test_stiffener_section_ref_scantlings():
     assert st.voluntary_flange_thickness_addition.value == 0.7
 
 
+def test_pillar_section_ref_offsets():
+    raw = NS(id="PI2", name=None, guidref=None, material_ref=None,
+             function_type=None, trace_line=None, inclination=None,
+             section_ref=NS(local_ref="SEC1", guidref=None,
+                            offset_u=_qty(-0.15, "Um"),
+                            offset_v=_qty(-0.12, "Um")))
+    pillar = _b()._build_pillar(raw, PARENT)
+    assert (pillar.section_offset_u.value, pillar.section_offset_u.unit) == (-0.15, "Um")
+    assert pillar.section_offset_v.value == -0.12
+
+
+def test_stiffener_section_ref_offsets():
+    raw = NS(id="ST3", name=None, guidref=None, material_ref=None,
+             function_type=None, end_cut_end1=None, end_cut_end2=None,
+             trace_line=None, inclination=None,
+             section_ref=NS(local_ref="SEC1", guidref=None,
+                            offset_u=_qty(0.0, "Um"),
+                            offset_v=_qty(0.02, "Um")))
+    st = _b()._build_stiffener(raw, PARENT)
+    assert st.section_offset_u.value == 0.0
+    assert st.section_offset_v.value == 0.02
+
+
 def test_round_bar_height_fallback():
     class RoundBar(NS):
         pass

@@ -155,6 +155,9 @@ class IrStiffener:
     flange_renewal_thickness: Quantity | None = None
     voluntary_web_thickness_addition: Quantity | None = None
     voluntary_flange_thickness_addition: Quantity | None = None
+    # SectionRef OffsetU/OffsetV: shift of the section root point from the trace.
+    section_offset_u: Quantity | None = None
+    section_offset_v: Quantity | None = None
     mass_properties: IrMassProperties | None = None
     function_type: str | None = None
     function_type_inherited: bool = False
@@ -180,6 +183,9 @@ class IrPillar:
     flange_renewal_thickness: Quantity | None = None
     voluntary_web_thickness_addition: Quantity | None = None
     voluntary_flange_thickness_addition: Quantity | None = None
+    # SectionRef OffsetU/OffsetV: shift of the section root point from the trace.
+    section_offset_u: Quantity | None = None
+    section_offset_v: Quantity | None = None
     mass_properties: IrMassProperties | None = None
     function_type: str | None = None
     function_type_inherited: bool = False

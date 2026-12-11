@@ -333,6 +333,16 @@ class OcxV3Builder(IOcxBuilder):
         }
 
     @staticmethod
+    def _section_offsets(section_ref_obj) -> dict[str, Quantity | None]:
+        """SectionRef OffsetU/OffsetV (shift of the section root point)."""
+        q = OcxV3Builder._qty
+        s = section_ref_obj
+        return {
+            "section_offset_u": q(getattr(s, "offset_u", None)) if s else None,
+            "section_offset_v": q(getattr(s, "offset_v", None)) if s else None,
+        }
+
+    @staticmethod
     def _cog_point(cog_raw) -> IrCog | None:
         """Extract an IrCog from a CoG-style element (coordinates + unit)."""
         if cog_raw is None:
@@ -1515,6 +1525,7 @@ class OcxV3Builder(IOcxBuilder):
             material_ref=self._ref(getattr(raw, "material_ref", None)),
             section_ref=self._ref(raw_sec),
             **self._section_scantlings(raw_sec),
+            **self._section_offsets(raw_sec),
             mass_properties=self._mass_properties(raw),
             function_type=self._enum(getattr(raw, "function_type", None)),
             end_cut_end1=self._build_end_cut(getattr(raw, "end_cut_end1", None)),
@@ -1538,6 +1549,7 @@ class OcxV3Builder(IOcxBuilder):
             material_ref=self._ref(getattr(raw, "material_ref", None)),
             section_ref=self._ref(raw_sec),
             **self._section_scantlings(raw_sec),
+            **self._section_offsets(raw_sec),
             mass_properties=self._mass_properties(raw),
             function_type=self._enum(getattr(raw, "function_type", None)),
             trace=self._build_contour(getattr(raw, "trace_line", None)),
