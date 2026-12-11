@@ -1,12 +1,14 @@
 # Changelog — ocx-rules
 
-## 0.1.1 — 2026-11-27
-
-### Changed
-
-- Requires `ocx-model-core>=0.6,<0.8` (metadata only).
-
 ## Unreleased
+
+### Fixed
+
+- `RuleManager.rules`/`run` raise `ConfigError` for requested rule ids that
+  no pack defines (e.g. the removed `OCX-PROP-005`) instead of silently
+  running nothing; `validator validate rules --rule` then exits 2.
+
+## 0.2.0 — 2026-12-10
 
 ### Removed
 
@@ -100,15 +102,21 @@
 
 ### Changed
 
-- Requires `ocx-geometry>=0.3,<0.4` (grid planes and surface/plane
+- Requires `ocx-model-core>=0.8,<0.9` (reads `IrPlate.unbounded_geometry`)
+  and `ocx-geometry>=0.3.3,<0.4` (grid planes and surface/plane
   intersection).
-- Requires `ocx-model-core>=0.6,<0.7`.
 - `OCX-PROP-001` / `OCX-TOP-004`: unchecked reasons renamed ("no owning
   panel" / "no buildable panel surface" → "no support surface" /
   "no buildable support surface"). Plates whose panel surface does not
   resolve are now checked against a plane fitted to their outer contour
   instead of being reported unchecked; a plate's own `UnboundedGeometry`
   takes precedence over its panel's.
+
+## 0.1.1 — 2026-11-27
+
+### Changed
+
+- Requires `ocx-model-core>=0.6,<0.8` (metadata only).
 
 ## 0.1.0 — 2026-10-20
 

@@ -25,6 +25,10 @@ Workspace-level summary; each package keeps its own `CHANGELOG.md` under
 
 ### Changed
 
+- Releases: `ocx-model-core` 0.8.0, `ocx-rules` 0.2.0 and
+  `ocx-model-validator` 0.9.0 now require `ocx-model-core>=0.8,<0.9`;
+  `ocx-geometry` 0.3.3, `ocx-integrity` 0.3.2 and `ocx-rdf` allow it
+  (`<0.9`).
 - OCX-PROP-001 / OCX-TOP-004 unchecked reasons are now "no support surface" /
   "no buildable support surface" (were "no owning panel" / "no buildable panel
   surface"); plates whose panel surface does not resolve fall back to a fitted

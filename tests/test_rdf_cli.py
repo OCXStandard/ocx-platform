@@ -86,11 +86,23 @@ ENTRYPOINT = (
 )
 
 
+# Variables that make loguru (CI+GITHUB_ACTIONS, PYCHARM_HOSTED, TERM on
+# Windows, e.g. under a git hook) or typer/rich force ANSI colour output.
+_COLOUR_FORCING_ENV = ("GITHUB_ACTIONS", "FORCE_COLOR", "PY_COLORS", "TTY_COMPATIBLE",
+                       "PYCHARM_HOSTED", "TERM")
+
+
+def _plain_env(overrides):
+    """os.environ without the CI variables that make loguru/rich emit ANSI codes."""
+    env = {k: v for k, v in os.environ.items() if k not in _COLOUR_FORCING_ENV}
+    return {**env, "NO_COLOR": "1", **overrides}
+
+
 def _entrypoint(*args, patch="", encoding="utf-8", extra_env=None):
     """Run the real console entrypoint in a subprocess (synthetic vessel)."""
     return subprocess.run(
         [sys.executable, "-c", ENTRYPOINT.format(patch=patch), *(str(a) for a in args)],
-        env={**os.environ, "PYTHONIOENCODING": encoding, KEY_ENV: "", **(extra_env or {})},
+        env=_plain_env({"PYTHONIOENCODING": encoding, KEY_ENV: "", **(extra_env or {})}),
         cwd=REPO_ROOT,
         capture_output=True,
         check=False,
@@ -364,7 +376,7 @@ def test_help_prints_on_an_ascii_only_console(args):
     code = "import sys; from ocx_rdf.cli import entrypoint; sys.argv[0] = 'ocx-rdf'; entrypoint()"
     done = subprocess.run(
         [sys.executable, "-c", code, *args, "--help"],
-        env={**os.environ, "PYTHONIOENCODING": "ascii"},
+        env=_plain_env({"PYTHONIOENCODING": "ascii"}),
         capture_output=True,
         check=False,
     )

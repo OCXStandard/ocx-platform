@@ -2,8 +2,8 @@
 
 ## 0.1.0 — 2026-11-28
 
-- Requires `ocx-model-core>=0.7.1,<0.8` (reads `IrVessel.guidref`) and
-  `ocx-integrity>=0.3.1,<0.4`; `rdflib>=7.6` (the TriG writer uses
+- Requires `ocx-model-core>=0.7.1,<0.9` (reads `IrVessel.guidref`) and
+  `ocx-integrity>=0.3.2,<0.4`; `rdflib>=7.6` (the TriG writer uses
   `TurtleSerializer.get_pname`, new in 7.6.0).
 - `convert_vessel`: `IrVessel` → RDF dataset with three named graphs per
   revision: `{revision}/eng` (parts, topology, SI quantities as

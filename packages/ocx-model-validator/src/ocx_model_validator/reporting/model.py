@@ -10,6 +10,9 @@ empty cell.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Literal, get_args
+
+BadgeTone = Literal["error", "warning", "info"]
 
 
 @dataclass(frozen=True)
@@ -25,7 +28,12 @@ class Badge:
     """Coloured label: ``tone`` is one of "error", "warning", "info"."""
 
     text: str
-    tone: str
+    tone: BadgeTone
+
+    def __post_init__(self) -> None:
+        if self.tone not in get_args(BadgeTone):
+            raise ValueError(
+                f"Badge tone must be one of {get_args(BadgeTone)}, got {self.tone!r}")
 
 
 Cell = str | int | float | Link | Badge | None

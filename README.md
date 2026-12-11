@@ -29,25 +29,23 @@ making downstream tools independent of any particular OCX schema version.
   3.2.0 models to 3.2.0, or to the 3.3.0rc1 draft with `--target 3.3.0rc1`.
   With `--bracket-catalogue`, identical brackets are collected into a
   `BracketCatalogue` and written as catalogue instances.
-- **MCP server**: `ocx-mcp` (model loading, info, frame table, compartments,
-  scantling write-back for LLM clients) lives in its own repository,
-  [OCXStandard/ocx-mcp](https://github.com/OCXStandard/ocx-mcp).
 - **XSD schema validation** (`validator validate schema`): offline validation
   against vendored OCX 2.8.6, 3.0.0, 3.0.1, 3.1.0, 3.2.0 and 3.3.0rc1 (draft) schemas
   with rich, HTML and JSON output
 - **Rule-based validation - EXPERIMENTAL** (`validator validate rules`): configurable
-  best-practice rules beyond the XSD — 40 rules in 6 categories
+  best-practice rules beyond the XSD — 41 rules in 6 categories
   (identity, document, references, curves/surfaces, topology, properties),
   defined declaratively in TOML, extensible via `ocx_rules.packs` entry-point
   plugins and tunable through a user config (disable rules, override
   severity/parameters). Rules may declare supported schema families
   (`schemas = ["3.2", "3.3"]`) and are skipped — not failed — on models of
-  other versions. 38 of the 40 rules are fully implemented (24 content
-  rules + 14 geometry-dependent rules backed by the analytic geometry
+  other versions. 39 of the 41 rules are fully implemented (24 content
+  rules + 15 geometry-dependent rules backed by the analytic geometry
   kernel); the 2 compartment rules (OCX-TOP-006/007) are deferred. Elements a
   check cannot evaluate (e.g. reference-only traces, unbuildable surfaces) are
   listed as *unchecked* in the reports; they never change a rule's status or
-  the exit code
+  the exit code. Every rule is documented in the
+  [rule catalogue](packages/ocx-rules/docs/rules/README.md)
 - **Integrity manifest - EXPERIMENTAL** (`ocx-integrity`): stable part IDs and
   canonical, salted per-aspect hashes (identity, material, scantlings,
   geometry, physical) rolled up in an RFC 9162 Merkle tree to one manifest
@@ -142,6 +140,7 @@ ocx-platform/                      ← workspace root (virtual — no package he
 │   │       ├── topology2d.py      ← 2-D polygon validity and splitting helpers
 │   │       └── holes.py           ← CutBy hole profiles and placement
 │   ├── ocx-rules/                 ← configurable best-practice rule engine
+│   │   ├── docs/rules/            ← per-rule documentation (index: README.md)
 │   │   └── src/ocx_rules/
 │   │       ├── model.py           ← RuleSpec, RuleResult, Finding, CheckOutcome, Unchecked, Severity, RuleStatus
 │   │       ├── context.py         ← ValidationContext (lazy lxml tree + lazy IrVessel)
@@ -256,53 +255,6 @@ uv run python -m ocx_model_core.generate_stubs --force
 
 ---
 
-## Standalone Windows executable
-
-Build a standalone `ocx-validator.exe` that runs on Windows machines
-without a Python installation:
-
-```bash
-uv run pyinstaller packaging/validator.spec --noconfirm
-```
-
-The build produces a one-dir bundle in `dist/ocx-validator/` (fast
-startup — no self-extraction at launch). Distribute the whole folder
-(or zip it); the executable inside exposes the full `validator` CLI:
-
-```bash
-dist\ocx-validator\ocx-validator.exe report all model.3docx --destination report.html
-```
-
-All versioned OCX data-binding modules are bundled (they are imported
-dynamically at runtime), so every supported schema version works out of
-the box.
-
-### Installing on another machine
-
-Zip the dist and run the installer script, which extracts to a folder of
-your choice and adds it to the user `PATH`:
-
-```powershell
-# on the build machine
-Compress-Archive -Path dist\ocx-validator\* -DestinationPath ocx-validator.zip
-
-# on the target machine (prompts for install folder)
-.\packaging\install.ps1 -ZipPath ocx-validator.zip
-```
-
-For machines where PowerShell script execution is restricted, use the
-plain `cmd.exe` installer instead (requires Windows 10 1803+ for the
-built-in `tar`):
-
-```bat
-packaging\install.bat ocx-validator.zip [install-folder]
-```
-
-Note: `install.bat` uses `setx`, which truncates a user `PATH` longer
-than 1024 characters — prefer `install.ps1` when possible.
-
----
-
 ## Running tests
 
 ```bash
@@ -314,6 +266,19 @@ The integration suite runs the BOM report against a full VLCC reference
 model and the best-practice rules against a model corpus. The `models/`
 folder is git-ignored; place the models there locally or point
 `OCX_VLCC_MODEL` at the VLCC file.
+
+### Pre-commit hooks
+
+The hooks in `.pre-commit-config.yaml` run the same checks as CI (file
+checks, `ruff check` and the full `uv run pytest` suite) before every commit:
+
+```bash
+uv run pre-commit install         # once per clone
+uv run pre-commit run --all-files # run them on demand
+```
+
+Skip only the test suite with `SKIP=pytest git commit …`, or all hooks with
+`git commit --no-verify`.
 
 ---
 

@@ -1,6 +1,6 @@
 # Changelog — ocx-model-core
 
-## Unreleased
+## 0.8.0 — 2026-12-10
 
 ### Added
 

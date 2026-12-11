@@ -11,3 +11,15 @@ repos:
     rev: v0.14.3
     hooks:
       - id: ruff-check
+  # Mirrors the CI "test" job so a commit only lands when the suite is green.
+  # Skipped in the CI lint job (SKIP=pytest); bypass locally with
+  # `git commit --no-verify` or `SKIP=pytest git commit`.
+  - repo: local
+    hooks:
+      - id: pytest
+        name: pytest (CI test suite)
+        entry: uv run pytest -q
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]

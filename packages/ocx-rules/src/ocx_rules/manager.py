@@ -14,7 +14,7 @@ from importlib.metadata import entry_points
 from loguru import logger
 
 from ocx_rules.catalogue import CatalogueError, resolve_custom
-from ocx_rules.config import RuleConfig, apply_config
+from ocx_rules.config import ConfigError, RuleConfig, apply_config
 from ocx_rules.context import ValidationContext
 from ocx_rules.model import (
     CheckNotImplemented,
@@ -60,7 +60,8 @@ class RuleManager:
               rule_id: str | Sequence[str] | None = None) -> list[RuleSpec]:
         """All enabled rules after config, optionally filtered.
 
-        ``rule_id`` accepts a single id or a sequence of ids.
+        ``rule_id`` accepts a single id or a sequence of ids; an id that no
+        discovered pack defines raises :class:`ConfigError`.
         """
         if self._packs is None:
             self.discover()
@@ -78,6 +79,9 @@ class RuleManager:
             specs = [s for s in specs if s.category == category]
         if rule_id is not None:
             wanted = {rule_id} if isinstance(rule_id, str) else set(rule_id)
+            unknown = wanted - seen
+            if unknown:
+                raise ConfigError(f"unknown rule id(s): {', '.join(sorted(unknown))}")
             specs = [s for s in specs if s.rule_id in wanted]
         return specs
 
