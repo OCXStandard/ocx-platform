@@ -17,8 +17,7 @@
   `hp-bulb-flat` filler and log a warning. Other sections have no rolling
   radii.
 - `contour_properties` also returns `None` when a hole is not inside the
-  outer ring or crosses it or another hole (e.g. a rectangular tube with a
-  wall thickness > w/2).
+  outer ring or crosses it or another hole.
 - `ocx_model_core.model.units.LengthResolver` (moved from
   `ocx_geometry.measure`) with the new `angle_rad()`.
 
