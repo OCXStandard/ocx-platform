@@ -98,8 +98,9 @@ from ocx_model_core.model.ir import (
     Ref,
 )
 from ocx_model_core.model.ir.geometry import IrUnboundedGeometry
-from ocx_model_core.model.units import build_unit_registry
+from ocx_model_core.model.units import LengthResolver, build_unit_registry
 from ocx_model_core.parsers.parser import CurveList
+from ocx_model_core.sections import compute_section_properties
 
 from .base import IOcxBuilder, MetaData
 
@@ -1310,8 +1311,10 @@ class OcxV3Builder(IOcxBuilder):
         xc = getattr(cc, "xsection_catalogue", None)
         if xc is None:
             return
+        length = LengthResolver(ir.unit_registry)
         for raw_s in getattr(xc, "bar_section", []):
             ir_sec = self._build_section(raw_s)
+            ir_sec.section_properties = compute_section_properties(ir_sec, length)
             if ir_sec.id:
                 self._register(ir.sections, ir_sec.id, ir_sec, ir.duplicate_ids)
                 # Also index by guidref if different from id

@@ -272,3 +272,17 @@ class TestBulbFlat:
 
     def test_missing_height_gives_none(self):
         assert _props(IrBulbFlatSection(id="s", web_thickness=mm(10))) is None
+
+
+def test_builder_fills_section_properties():
+    from tests.conftest import _build_session
+
+    _, ir = _build_session("tests/data/fill/tr02_tc03_nast.3docx")
+    by_name = {s.name: s for s in ir.sections.values()}
+    hp = by_name["HP200X10"].section_properties
+    assert hp.area == pytest.approx(25.66e-4, rel=0.01)
+    tube = by_name["CH200X10"].section_properties
+    assert tube.area == pytest.approx(math.pi * (0.1 ** 2 - 0.09 ** 2), rel=5e-3)
+    rhs = by_name["RH200X100X10"].section_properties
+    assert rhs.area == pytest.approx(0.2 * 0.1 - 0.18 * 0.08)
+    assert (rhs.centroid_u, rhs.centroid_v) == pytest.approx((0.1, 0.05))

@@ -108,7 +108,10 @@ def plain(v):
     if isinstance(v, dict):
         return {k: plain(x) for k, x in v.items()}
     if dataclasses.is_dataclass(v) and not isinstance(v, type):
-        return (type(v).__name__, {f.name: plain(getattr(v, f.name)) for f in dataclasses.fields(v)})
+        # section_properties is derived from the compared dimensions; it only adds float noise.
+        return (type(v).__name__, {f.name: plain(getattr(v, f.name))
+                                   for f in dataclasses.fields(v)
+                                   if f.name != "section_properties"})
     return v
 
 
