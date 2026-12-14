@@ -7,7 +7,9 @@ corner of the section's bounding box, so the shape lies in the first
 quadrant; flanges and bulbs extend toward +u. Callers place it on the trace
 with SectionRef OffsetU/OffsetV. Rings have no repeated last point; outer
 rings are CCW, hole rings CW. Degenerate dimensions (e.g. zero height) are
-kept, so callers such as OCX-PROP-003 can detect invalid polygons. Returns
+kept, so callers such as OCX-PROP-003 can detect invalid polygons; the
+exception is bulb flats whose Holland outline cannot be constructed, which
+return None (logged as a warning). Returns
 None when required dimensions are missing or negative; callers fall back to
 ``fallback_polygon()``.
 """
