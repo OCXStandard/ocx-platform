@@ -437,3 +437,51 @@ def point_mm(p: IrPoint3D, registry: dict[str, IrUnit]) -> tuple[float, float, f
     unit = getattr(p, "unit", "") or ""
     f = 1000.0 * to_si(Quantity(1.0, unit), registry)
     return (p.x * f, p.y * f, p.z * f)
+
+
+# Fallback factors for models without a usable unit registry (bare fragments).
+_FALLBACK_TO_M = {"Um": 1.0, "Umm": 1e-3, "Ucm": 1e-2, "Udm": 0.1, "Ukm": 1e3}
+_FALLBACK_RAD_IDS = frozenset({"urad", "uradian", "rad", "radian"})
+_FALLBACK_DEG_IDS = frozenset({"udeg", "udegree", "deg", "degree"})
+
+
+class LengthResolver:
+    """Resolve OCX unit ids to metres (and angles to radians), with graceful fallbacks."""
+
+    def __init__(self, registry: dict[str, IrUnit] | None) -> None:
+        self._registry = registry or {}
+        self._warned: set[str] = set()
+
+    def _warn_once(self, unit_id: str, message: str) -> None:
+        if unit_id not in self._warned:
+            self._warned.add(unit_id)
+            logger.warning(message, unit_id)
+
+    def to_m(self, value: float, unit_id: str) -> float:
+        unit = self._registry.get(unit_id)
+        if unit is not None:
+            return value * unit.to_si_factor
+        factor = _FALLBACK_TO_M.get(unit_id)
+        if factor is not None:
+            return value * factor
+        self._warn_once(unit_id, "Unknown length unit id {!r}; assuming metres")
+        return value
+
+    def qty(self, q: Quantity | None) -> float | None:
+        if q is None:
+            return None
+        return self.to_m(q.value, q.unit)
+
+    def angle_rad(self, q: Quantity | None) -> float | None:
+        """Angle quantity in radians; unknown unit ids are taken as degrees."""
+        if q is None:
+            return None
+        unit = self._registry.get(q.unit)
+        if unit is not None:
+            return q.value * unit.to_si_factor
+        key = (q.unit or "").lower()
+        if key in _FALLBACK_RAD_IDS:
+            return q.value
+        if key not in _FALLBACK_DEG_IDS:
+            self._warn_once(q.unit, "Unknown angle unit id {!r}; assuming degrees")
+        return math.radians(q.value)

@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING
 
 import mapbox_earcut
 import numpy as np
-from loguru import logger
-from ocx_model_core.model.ir.base import IrUnit, Quantity
 from ocx_model_core.model.ir.geometry import IrPoint3D
+from ocx_model_core.model.units import _FALLBACK_TO_M  # noqa: F401  (back-compat re-export)
+from ocx_model_core.model.units import LengthResolver as _CoreLengthResolver
 
 if TYPE_CHECKING:
     from ocx_geometry.surfaces import SurfaceParam
@@ -22,38 +22,13 @@ def polyline_length(points: Sequence[IrPoint3D]) -> float:
     return float(np.linalg.norm(np.diff(coords, axis=0), axis=1).sum())
 
 
-# Fallback factors for models without a usable unit registry (bare fragments).
-_FALLBACK_TO_M = {"Um": 1.0, "Umm": 1e-3, "Ucm": 1e-2, "Udm": 0.1, "Ukm": 1e3}
-
-
-class LengthResolver:
-    """Resolve OCX unit ids to metres, with graceful fallbacks."""
-
-    def __init__(self, registry: dict[str, IrUnit] | None) -> None:
-        self._registry = registry or {}
-        self._warned: set[str] = set()
-
-    def to_m(self, value: float, unit_id: str) -> float:
-        unit = self._registry.get(unit_id)
-        if unit is not None:
-            return value * unit.to_si_factor
-        factor = _FALLBACK_TO_M.get(unit_id)
-        if factor is not None:
-            return value * factor
-        if unit_id not in self._warned:
-            self._warned.add(unit_id)
-            logger.warning("Unknown length unit id {!r}; assuming metres", unit_id)
-        return value
+class LengthResolver(_CoreLengthResolver):
+    """Core ``LengthResolver`` plus numpy point conversion."""
 
     def point(self, p: IrPoint3D) -> np.ndarray:
         return np.array([self.to_m(p.x, p.unit),
                          self.to_m(p.y, p.unit),
                          self.to_m(p.z, p.unit)], dtype=np.float64)
-
-    def qty(self, q: Quantity | None) -> float | None:
-        if q is None:
-            return None
-        return self.to_m(q.value, q.unit)
 
 
 def chain_polylines(
