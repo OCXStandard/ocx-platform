@@ -26,6 +26,8 @@ ocx-platform/                  ← repo / workspace root
 │   │       ├── writeback.py     ← apply scantling reports to .3docx files
 │   │       ├── convert.py       ← open_conversion/convert: OCX 3.x → latest (or 3.3.0rc1) schema
 │   │       ├── catalogue/       ← IR passes building OCX catalogues (brackets.py: BracketCatalogue)
+│   │       ├── sections/        ← bar-section contours + area/centroid (pure Python;
+│   │       │                      profiles.py registry, bulb.py, holland.py shared with hp-bulb-flat)
 │   │       ├── upgrade/         ← rule-driven binding → binding upgrader (rules.py, engine.py,
 │   │       │                      fillers/ = plugins for new required values, entry points
 │   │       │                      "ocx_model_core.fillers"; built-ins hp-bulb-flat,
@@ -52,7 +54,7 @@ ocx-platform/                  ← repo / workspace root
 │   │       ├── measure.py       ← length/area/closure measurements on the IR
 │   │       ├── surfaces.py      ← IR surface → parametric surface evaluation
 │   │       ├── curves.py        ← IR curve sampling / evaluation
-│   │       ├── sections_2d.py   ← 2-D section profile outlines
+│   │       ├── sections_2d.py   ← 2-D section profile outlines (numpy wrapper over ocx_model_core.sections)
 │   │       ├── topology2d.py    ← 2-D polygon validity and splitting helpers
 │   │       └── holes.py         ← hole contour resolution + placement on surfaces
 │   ├── ocx-rules/              ← configurable best-practice rule engine

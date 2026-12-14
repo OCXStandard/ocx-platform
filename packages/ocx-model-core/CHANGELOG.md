@@ -1,5 +1,32 @@
 # Changelog — ocx-model-core
 
+## Unreleased
+
+### Added
+
+- `IrSectionProperties(area, centroid_u, centroid_v)` (m², m) and
+  `IrSection.section_properties`, filled by the v3 builder for every bar
+  section: cross-section area and area centroid in the bar-section u-v
+  frame (root at the lower-left of the outer bounding box). `None` when a
+  dimension is missing or the contour is not a valid polygon.
+- `ocx_model_core.sections`: pure-Python section contours
+  (`section_contour` → `SectionContour` with an outer ring and hole rings),
+  `contour_properties` and `compute_section_properties`. Bulb flats are
+  modelled as Holland profiles (nose radius, flank angle, inner fillet);
+  missing bulb parameters use the same HP catalogue fallbacks as the
+  `hp-bulb-flat` filler and log a warning. Other sections have no rolling
+  radii.
+- `contour_properties` also returns `None` when a hole is not inside the
+  outer ring or crosses it or another hole (e.g. a rectangular tube with a
+  wall thickness > w/2).
+- `ocx_model_core.model.units.LengthResolver` (moved from
+  `ocx_geometry.measure`) with the new `angle_rad()`.
+
+### Changed
+
+- The `hp-bulb-flat` filler takes its HP catalogue data and r-estimator from
+  `ocx_model_core.sections.holland`; behaviour is unchanged.
+
 ## 0.9.0 — 2026-12-11
 
 ### Added

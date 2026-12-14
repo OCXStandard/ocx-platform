@@ -1,5 +1,28 @@
 # Changelog — ocx-geometry
 
+## Unreleased
+
+### Added
+
+- `sections_2d.section_contour_np(section, length)` → `(outer, holes)`
+  numpy arrays.
+
+### Changed
+
+- `sections_2d` delegates to `ocx_model_core.sections`: bulb flats get a
+  realistic Holland outline and tubes get holes. `section_polygon` still
+  returns the outer ring only. A bulb flat whose geometry is impossible
+  (e.g. an estimated nose radius ≤ 0) now gives `None`, so callers use
+  `fallback_polygon()`.
+- Bulb flats read `flange_width` as the overall bulb width including the
+  web (bulb overhang c = w − t, Holland/OCX convention). Before, the
+  outline treated it as the overhang from the web centreline, so outlines
+  and PROP-003 results for existing models change slightly (the bulb is
+  narrower by about half the web thickness).
+- `measure.LengthResolver` subclasses the core `LengthResolver` and only
+  adds `point()`; `_FALLBACK_TO_M` is still importable from `measure`.
+- Requires the `ocx-model-core` release that adds `ocx_model_core.sections`.
+
 ## 0.4.0 — 2026-12-11
 
 ### Changed

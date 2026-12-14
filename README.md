@@ -125,6 +125,7 @@ ocx-platform/                      ← workspace root (virtual — no package he
 │   │       ├── model/
 │   │       │   ├── ir/            ← IR dataclasses (base, structural, sections, …)
 │   │       │   └── units.py       ← UnitConverter, build_unit_registry, SI helpers
+│   │       ├── sections/          ← bar-section contours, area and centroid (pure Python)
 │   │       ├── validation/        ← offline XSD validation
 │   │       ├── schemas/           ← vendored OCX + UnitsML XSDs (package data)
 │   │       ├── writeback.py       ← apply scantling reports to .3docx files
@@ -136,7 +137,7 @@ ocx-platform/                      ← workspace root (virtual — no package he
 │   │       ├── measure.py         ← length/area/closure measurements on the IR
 │   │       ├── curves.py          ← sample IR curves into 3-D polylines
 │   │       ├── surfaces.py        ← surface parametrizations (evaluate/inverse/normals)
-│   │       ├── sections_2d.py     ← 2-D section profile outlines
+│   │       ├── sections_2d.py     ← 2-D section profile outlines (wraps ocx_model_core.sections)
 │   │       ├── topology2d.py      ← 2-D polygon validity and splitting helpers
 │   │       └── holes.py           ← CutBy hole profiles and placement
 │   ├── ocx-rules/                 ← configurable best-practice rule engine
