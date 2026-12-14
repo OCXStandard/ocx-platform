@@ -7,6 +7,18 @@ from typing import Any, Optional
 from ocx_model_core.model.ir.base import Quantity
 
 
+@dataclass(frozen=True)
+class IrSectionProperties:
+    """Cross-section area [m²] and area centroid [m] in the bar-section u-v frame.
+
+    The centroid is measured from the section root (lower-left corner of the
+    outer bounding box): u along the flange direction, v from the plate side.
+    """
+    area: float
+    centroid_u: float
+    centroid_v: float
+
+
 @dataclass
 class IrSection:
     """Base class for cross-section definitions."""
@@ -15,6 +27,7 @@ class IrSection:
     guidref: str | None = None
     section_type: str | None = None  # normalised type string, e.g. "FlatBar"
     catalogue_reference: str | None = None  # BarSection catalogueReference (3.2.0)
+    section_properties: IrSectionProperties | None = None  # computed by the builder
 
 @dataclass
 class IrRectangularTubeSection(IrSection):

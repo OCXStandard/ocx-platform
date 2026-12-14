@@ -94,6 +94,7 @@ from ocx_model_core.model.ir.sections import (
     IrRectangularTubeSection,
     IrRoundSection,
     IrSection,
+    IrSectionProperties,
     IrSquareSection,
     IrTSection,
     IrTubeSection,
@@ -132,6 +133,7 @@ __all__ = [
     "IrISection", "IrLSectionOvershootFlange", "IrZSection", "IrRoundSection",
     "IrLSection", "IrTSection", "IrLSectionOvershootWeb", "IrHalfRoundSection",
     "IrHexagonSection", "IrAngleSection", "IrTubeSection", "IrGenericSection",
+    "IrSectionProperties",
     # geometry
     "IrPoint3D", "IrVector3D", "IrCurve3D", "IrLine3D", "IrCircumArc3D",
     "IrCircle3D", "IrPolyLine3D", "IrCompositeCurve3D", "IrEllipse3D",

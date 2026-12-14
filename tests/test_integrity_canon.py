@@ -460,6 +460,15 @@ def test_generic_section_extra_drops_nested_xml_ids():
     assert rec["extra"] == {"catalogue_reference": "c"}
 
 
+def test_section_properties_are_not_hashed():
+    from ocx_model_core.model.ir import IrSectionProperties
+
+    v = make_vessel()
+    before = section_value(Ref("S1"), Context(v))
+    v.sections["S1"].section_properties = IrSectionProperties(1e-3, 0.01, 0.05)
+    assert section_value(Ref("S1"), Context(v)) == before
+
+
 def _parts(vessel):
     ctx = Context(vessel)
     return {p.part_id: p for p in iter_parts(vessel, ctx)}, ctx

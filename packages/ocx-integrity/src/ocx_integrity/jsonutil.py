@@ -8,8 +8,9 @@ from typing import Any
 
 import rfc8785
 
-# Exporter-local ids are never hashed; curve lengths are committed under "physical".
-SKIP_FIELDS = frozenset({"id", "guidref", "curve_length"})
+# Exporter-local ids are never hashed; curve lengths are committed under "physical";
+# section_properties are derived from the hashed section dimensions.
+SKIP_FIELDS = frozenset({"id", "guidref", "curve_length", "section_properties"})
 
 
 def _is_empty(value: Any) -> bool:
