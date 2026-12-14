@@ -66,6 +66,11 @@ def test_is_simple():
     assert not is_simple([(0, 0)])
 
 
+def test_is_simple_rejects_collinear_overlap_of_non_adjacent_edges():
+    # edge (3,0)-(1,0) lies on edge (0,0)-(4,0)
+    assert not is_simple([(0, 0), (4, 0), (4, 1), (3, 1), (3, 0), (1, 0), (1, 1), (0, 1)])
+
+
 def test_contour_properties_subtracts_holes():
     c = SectionContour(outer=((0, 0), (2, 0), (2, 2), (0, 2)),
                        holes=(((0.5, 0.5), (0.5, 1.0), (1.0, 1.0), (1.0, 0.5)),))
@@ -77,3 +82,15 @@ def test_contour_properties_subtracts_holes():
 def test_contour_properties_rejects_self_intersecting_ring():
     bowtie = SectionContour(outer=((0, 0), (2, 1), (2, 0), (0, 2)))  # signed area 1
     assert contour_properties(bowtie) is None
+
+
+def test_contour_properties_rejects_hole_outside_outer_ring():
+    c = SectionContour(outer=((0, 0), (2, 0), (2, 2), (0, 2)),
+                       holes=(((3, 3), (3, 4), (4, 4), (4, 3)),))
+    assert contour_properties(c) is None
+
+
+def test_contour_properties_rejects_hole_crossing_outer_ring():
+    c = SectionContour(outer=((0, 0), (2, 0), (2, 2), (0, 2)),
+                       holes=(((1, 1), (1, 3), (3, 3), (3, 1)),))
+    assert contour_properties(c) is None

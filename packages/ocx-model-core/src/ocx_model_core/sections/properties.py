@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from ocx_model_core.model.ir.sections import IrSectionProperties
-from ocx_model_core.sections.contour import Point, SectionContour, is_simple
+from ocx_model_core.sections.contour import Point, SectionContour, holes_valid, is_simple
 
 
 def _moments(ring: Sequence[Point]) -> tuple[float, float, float]:
@@ -24,9 +24,12 @@ def _moments(ring: Sequence[Point]) -> tuple[float, float, float]:
 def contour_properties(contour: SectionContour) -> IrSectionProperties | None:
     """Net area and centroid (outer minus holes).
 
-    None unless every ring is simple and the net area is positive.
+    None unless every ring is simple, the holes lie inside the outer ring
+    without touching it or each other, and the net area is positive.
     """
     if not all(is_simple(r) for r in (contour.outer, *contour.holes)):
+        return None
+    if not holes_valid(contour.outer, contour.holes):
         return None
     area, su, sv = _moments(contour.outer)
     for hole in contour.holes:

@@ -128,6 +128,36 @@ def is_simple(ring: Sequence[Point]) -> bool:
     return True
 
 
+def _point_in_ring(p: Point, ring: Sequence[Point]) -> bool:
+    """Even-odd ray casting along +u."""
+    inside = False
+    n = len(ring)
+    for i in range(n):
+        (u0, v0), (u1, v1) = ring[i], ring[(i + 1) % n]
+        if (v0 > p[1]) != (v1 > p[1]) and p[0] < u0 + (p[1] - v0) * (u1 - u0) / (v1 - v0):
+            inside = not inside
+    return inside
+
+
+def _rings_touch(a: Sequence[Point], b: Sequence[Point]) -> bool:
+    """True if any edge of ring ``a`` touches or crosses any edge of ring ``b``."""
+    ea = [(a[i], a[(i + 1) % len(a)]) for i in range(len(a))]
+    eb = [(b[i], b[(i + 1) % len(b)]) for i in range(len(b))]
+    return any(_segments_cross(*p, *q) for p in ea for q in eb)
+
+
+def holes_valid(outer: Sequence[Point], holes: Sequence[Sequence[Point]]) -> bool:
+    """Holes lie strictly inside ``outer`` and are disjoint from each other."""
+    for i, hole in enumerate(holes):
+        if _rings_touch(hole, outer) or not _point_in_ring(hole[0], outer):
+            return False
+        for other in holes[i + 1:]:
+            if (_rings_touch(hole, other) or _point_in_ring(hole[0], other)
+                    or _point_in_ring(other[0], hole)):
+                return False
+    return True
+
+
 def _clean(ring: Sequence[Point], du: float, dv: float, ccw: bool) -> Ring:
     out: list[Point] = []
     for u, v in ring:
