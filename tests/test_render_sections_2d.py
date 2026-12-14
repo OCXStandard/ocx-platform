@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 from ocx_geometry.measure import LengthResolver
-from ocx_geometry.sections_2d import fallback_polygon, section_polygon
+from ocx_geometry.sections_2d import fallback_polygon, section_contour_np, section_polygon
 from ocx_model_core.model.ir.base import Quantity
 from ocx_model_core.model.ir.sections import (
     IrAngleSection,
@@ -39,7 +39,7 @@ ALL_SECTIONS = [
     IrLSection(id="l", height=q(0.2), width=q(0.08), web_thickness=q(0.01),
                flange_thickness=q(0.012)),
     IrBulbFlatSection(id="hp", height=q(0.24), web_thickness=q(0.011),
-                      flange_width=q(0.035)),
+                      flange_width=q(0.045)),
     IrAngleSection(id="a", leg_length=q(0.1), leg_thickness=q(0.01)),
     IrUSection(id="u", height=q(0.2), width=q(0.08), web_thickness=q(0.008),
                flange_thickness=q(0.012)),
@@ -96,9 +96,9 @@ class TestProfiles:
     def test_bulb_flat_has_bump(self):
         p = section_polygon(IrBulbFlatSection(id="s", height=q(0.24),
                                               web_thickness=q(0.011),
-                                              flange_width=q(0.035)), LR)
+                                              flange_width=q(0.045)), LR)
         assert p is not None
-        assert p[:, 0].max() == pytest.approx(0.035)
+        assert p[:, 0].max() == pytest.approx(0.045)
         assert p[:, 1].max() == pytest.approx(0.24)
 
     def test_angle(self):
@@ -144,3 +144,14 @@ class TestProfiles:
     def test_fallback(self):
         p = fallback_polygon()
         assert polygon_area(p) > 0
+
+
+def test_section_contour_np_returns_tube_hole():
+    outer, holes = section_contour_np(
+        IrTubeSection(id="s", diameter=q(0.2), thickness=q(0.01)), LR)
+    assert outer.shape[1] == 2 and len(holes) == 1
+    np.testing.assert_allclose(np.linalg.norm(holes[0] - [0.1, 0.1], axis=1), 0.09)
+
+
+def test_section_contour_np_none_for_missing_dims():
+    assert section_contour_np(IrFlatBarSection(id="s"), LR) is None
