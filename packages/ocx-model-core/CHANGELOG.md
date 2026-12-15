@@ -20,6 +20,9 @@
   outer ring or crosses it or another hole.
 - `ocx_model_core.model.units.LengthResolver` (moved from
   `ocx_geometry.measure`) with the new `angle_rad()`.
+- `IrCylinder3D.face_boundary_curve` and `IrCone3D.face_boundary_curve`,
+  filled by the v3 builder from the surface's FaceBoundaryCurve
+  (previously dropped).
 
 ### Changed
 

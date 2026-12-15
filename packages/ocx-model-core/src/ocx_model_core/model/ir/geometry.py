@@ -121,6 +121,7 @@ class IrCone3D(IrSurface3D):
     tip: IrPoint3D | None = None
     base_radius: Quantity | None = None
     tip_radius: Quantity | None = None
+    face_boundary_curve: IrCurve3D | None = None
     normal: IrVector3D | None = None
     point_on_surface: IrPoint3D | None = None
 
@@ -131,6 +132,7 @@ class IrCylinder3D(IrSurface3D):
     axis: IrVector3D | None = None
     radius: Quantity | None = None
     height: Quantity | None = None
+    face_boundary_curve: IrCurve3D | None = None
     normal: IrVector3D | None = None
     point_on_surface: IrPoint3D | None = None
 

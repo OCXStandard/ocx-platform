@@ -380,6 +380,44 @@ def test_nurbs_surface_keeps_face_boundary_curve():
     assert len(ir.face_boundary_curve.segments) == 2
 
 
+_CURVED_PRIMITIVES = [
+    (Cone3D, IrCone3D, {"id": "CO2", "base_radius": _qty(2.0, "Um"), "tip_radius": _qty(0.5, "Um")}),
+    (Cylinder3D, IrCylinder3D, {"id": "C2", "radius": _qty(2.0, "Um"), "height": _qty(10.0, "Um")}),
+]
+
+
+@pytest.mark.parametrize(("surface_cls", "ir_cls", "attrs"), _CURVED_PRIMITIVES)
+def test_curved_primitive_keeps_face_boundary_curve(surface_cls, ir_cls, attrs):
+    """A FaceBoundaryCurve on a Cylinder3D/Cone3D lands in the IR."""
+    surface = surface_cls(
+        normal=_dir3(1.0, 0.0, 0.0),
+        point_on_surface=_pt3(2.0, 0.0, 0.0),
+        face_boundary_curve=NS(line3_d=[
+            Line3D(id="B1", start_point=_pt3(0.0, 0.0, 0.0),
+                   end_point=_pt3(1.0, 0.0, 0.0)),
+            Line3D(id="B2", start_point=_pt3(1.0, 0.0, 0.0),
+                   end_point=_pt3(1.0, 1.0, 0.0)),
+        ]),
+        **attrs,
+    )
+    ir = _b()._build_surface(surface)
+    assert isinstance(ir, ir_cls)
+    assert ir.face_boundary_curve is not None
+    assert len(ir.face_boundary_curve.segments) == 2
+
+
+@pytest.mark.parametrize(("surface_cls", "ir_cls", "attrs"), _CURVED_PRIMITIVES)
+def test_curved_primitive_without_face_boundary_curve_is_none(surface_cls, ir_cls, attrs):
+    surface = surface_cls(
+        normal=_dir3(1.0, 0.0, 0.0),
+        point_on_surface=_pt3(2.0, 0.0, 0.0),
+        **attrs,
+    )
+    ir = _b()._build_surface(surface)
+    assert isinstance(ir, ir_cls)
+    assert ir.face_boundary_curve is None
+
+
 def test_nurbs_surface_mismatched_grid_yields_empty_control_points():
     """A control-point count that disagrees with numCtrlPts u*v degrades to []."""
     surface = NurbsSurface(
