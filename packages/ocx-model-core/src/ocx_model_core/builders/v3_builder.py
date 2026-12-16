@@ -625,12 +625,16 @@ class OcxV3Builder(IOcxBuilder):
                             tip=self._pt(getattr(elem, "tip", None)),
                             base_radius=self._qty(getattr(elem, "base_radius", None)),
                             tip_radius=self._qty(getattr(elem, "tip_radius", None)),
+                            face_boundary_curve=self._curve_or_contour(
+                                getattr(elem, "face_boundary_curve", None)),
                             normal=normal, point_on_surface=pos)
         if "cylinder" in name:
             return IrCylinder3D(id=sid, origin=self._pt(getattr(elem, "origin", None)),
                                 axis=self._vec(getattr(elem, "axis", None)),
                                 radius=self._qty(getattr(elem, "radius", None)),
                                 height=self._qty(getattr(elem, "height", None)),
+                                face_boundary_curve=self._curve_or_contour(
+                                    getattr(elem, "face_boundary_curve", None)),
                                 normal=normal, point_on_surface=pos)
         if "extruded" in name:
             # 3.2.0 wraps the sweep direction in a Sweep element
