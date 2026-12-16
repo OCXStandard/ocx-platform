@@ -27,6 +27,10 @@ Workspace-level summary; each package keeps its own `CHANGELOG.md` under
 
 ### Changed
 
+- Releases: `ocx-model-core` 0.9.1 (section contours/properties,
+  `LengthResolver`, cylinder/cone `face_boundary_curve`), `ocx-geometry`
+  0.4.1 (requires `ocx-model-core>=0.9.1`; Holland bulb-flat outlines) and
+  `ocx-integrity` 0.3.4 (does not hash `section_properties`).
 - Releases: `ocx-model-core` 0.9.0 and `ocx-geometry` 0.4.0;
   `ocx-integrity` 0.3.3, `ocx-rdf` 0.1.1, `ocx-rules` 0.2.1 and
   `ocx-model-validator` 0.9.1 allow them (`ocx-model-core<0.10`,

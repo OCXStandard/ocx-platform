@@ -1,6 +1,6 @@
 # Changelog — ocx-integrity
 
-## Unreleased
+## 0.3.4 — 2026-12-16
 
 - The derived `IrSection.section_properties` (area/centroid) is not hashed
   (`SKIP_FIELDS`); existing hashes are unchanged.

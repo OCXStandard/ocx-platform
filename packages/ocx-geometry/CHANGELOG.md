@@ -1,6 +1,6 @@
 # Changelog — ocx-geometry
 
-## Unreleased
+## 0.4.1 — 2026-12-16
 
 ### Added
 
@@ -21,7 +21,7 @@
   narrower by about half the web thickness).
 - `measure.LengthResolver` subclasses the core `LengthResolver` and only
   adds `point()`; `_FALLBACK_TO_M` is still importable from `measure`.
-- Requires the `ocx-model-core` release that adds `ocx_model_core.sections`.
+- Requires `ocx-model-core>=0.9.1,<0.10` (adds `ocx_model_core.sections`).
 
 ## 0.4.0 — 2026-12-11
 

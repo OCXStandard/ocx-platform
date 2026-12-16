@@ -550,7 +550,7 @@ wheels = [
 
 [[package]]
 name = "ocx-geometry"
-version = "0.4.0"
+version = "0.4.1"
 source = { editable = "packages/ocx-geometry" }
 dependencies = [
     { name = "geomdl" },
@@ -575,7 +575,7 @@ requires-dist = [
 
 [[package]]
 name = "ocx-integrity"
-version = "0.3.3"
+version = "0.3.4"
 source = { editable = "packages/ocx-integrity" }
 dependencies = [
     { name = "loguru" },
@@ -594,7 +594,7 @@ requires-dist = [
 
 [[package]]
 name = "ocx-model-core"
-version = "0.9.0"
+version = "0.9.1"
 source = { editable = "packages/ocx-model-core" }
 dependencies = [
     { name = "loguru" },
